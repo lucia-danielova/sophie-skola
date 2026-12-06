@@ -1,0 +1,6 @@
+{
+  "name": "Študovňa",
+  "description": "Osobný pomocník na učenie sa presne z tvojich školských príloh, poznámok, fotiek a pracovných listov.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
