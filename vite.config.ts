@@ -4,8 +4,10 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
   return {
+    // The demo publishes bundled imports only, not unreviewed uploads or source assets.
+    publicDir: mode === 'pages' ? false : 'public',
     plugins: [
       react(),
       tailwindcss(),
@@ -14,7 +16,7 @@ export default defineConfig(() => {
       // in production builds. Do not remove.
       {
         name: 'copy-unbundled-src-assets',
-        apply: 'build',
+        apply: (_config, env) => env.command === 'build' && env.mode !== 'pages',
         closeBundle(error?: Error): void {
           if (error) {
             return;

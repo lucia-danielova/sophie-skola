@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { isPagesDemo } from '../utils/deployment';
 import { Send, Loader2, AlertCircle, RotateCcw } from 'lucide-react';
 import type { StudyPack, TutorMessage } from '../types/study';
 import { SOPHIA_SUBJECTS } from '../data/sophiaTimetable';
@@ -8,6 +9,8 @@ interface TutorViewProps {
   onAppendMessages: (messages: TutorMessage[]) => void;
   onClearHistory: () => void;
 }
+
+const pagesNotice = 'Rozhovor s doučovateľkou vyžaduje server. Verejná ukážka neposiela otázky ani obsah zošita. Poznámky, kartičky a testy môžeš používať bez rozhovoru.';
 
 const STARTER_PROMPTS = [
   'Vysvetli mi to úplne pomaly po 1 kroku',
@@ -23,6 +26,10 @@ export function TutorView({ pack, onAppendMessages, onClearHistory }: TutorViewP
   const subjectName = SOPHIA_SUBJECTS[pack.subjectCode]?.name ?? pack.subjectCode;
 
   const sendMessage = async (textToSend: string) => {
+    if (isPagesDemo) {
+      setError(pagesNotice);
+      return;
+    }
     const trimmed = textToSend.trim();
     if (!trimmed || isLoading) return;
 
@@ -88,18 +95,18 @@ export function TutorView({ pack, onAppendMessages, onClearHistory }: TutorViewP
   };
 
   return (
-    <section aria-label="Doučovateľka pre Sophiu" className="space-y-5">
+    <section aria-label="Doučovateľka k zošitu" className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
         <div>
           <h2 className="text-xl font-semibold text-slate-900">
             Trpezlivá doučovateľka iba z tvojho zošita
           </h2>
           <p className="text-sm text-slate-600 mt-1">
-            Vysvetľuje pomaly po jednom kroku k téme „{pack.title}“. Nikdy ťa neponáhľa.
+            {isPagesDemo ? pagesNotice : `Prejdeme si tému „${pack.title}“ krok za krokom.`}
           </p>
         </div>
 
-        {pack.tutorHistory.length > 0 && (
+        {!isPagesDemo && pack.tutorHistory.length > 0 && (
           <button
             type="button"
             onClick={onClearHistory}
@@ -111,6 +118,7 @@ export function TutorView({ pack, onAppendMessages, onClearHistory }: TutorViewP
         )}
       </div>
 
+      {!isPagesDemo && <>
       <div className="space-y-2">
         <p className="text-xs font-medium text-slate-500">Rýchle otázky na začiatok</p>
         <div className="flex flex-wrap gap-2">
@@ -133,11 +141,10 @@ export function TutorView({ pack, onAppendMessages, onClearHistory }: TutorViewP
           {pack.tutorHistory.length === 0 ? (
             <div className="py-10 text-center space-y-2 max-w-md mx-auto">
               <p className="text-base font-semibold text-slate-900">
-                Ahoj Sophia! Som pripravená prejsť si s tebou tento zošit krok po kroku.
+                Ktorú časť zošita si chceš prejsť krok po kroku?
               </p>
               <p className="text-sm text-slate-600">
-                Klikni na niektorú otázku vyššie alebo napíš, čomu z dnešnej hodiny ešte celkom
-                nerozumieš.
+                Vyber niektorú z otázok vyššie alebo napíš vlastnú otázku.
               </p>
             </div>
           ) : (
@@ -149,7 +156,7 @@ export function TutorView({ pack, onAppendMessages, onClearHistory }: TutorViewP
                 }`}
               >
                 <span className="text-[11px] font-medium text-slate-500 mb-1 px-1">
-                  {msg.role === 'user' ? 'Sophia' : 'Doučovateľka'}
+                  {msg.role === 'user' ? 'Ty' : 'Doučovateľka'}
                 </span>
                 <div
                   className={`max-w-[85%] rounded-xl px-4 py-3 text-sm leading-relaxed whitespace-pre-line ${
@@ -208,6 +215,7 @@ export function TutorView({ pack, onAppendMessages, onClearHistory }: TutorViewP
           </button>
         </form>
       </div>
+      </>}
     </section>
   );
 }

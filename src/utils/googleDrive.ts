@@ -7,20 +7,16 @@ import {
   type User,
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { isPagesDemo } from './deployment';
 import type { StudyPack, ThematicUnit, TutorMessage } from '../types/study';
 
 export const DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.file'];
-export const DRIVE_BACKUP_FILENAME = 'Studovna-Sophia-8C-zaloha.json';
+export const DRIVE_BACKUP_FILENAME = 'Studovna-zaloha.json';
 
-const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
-const auth = getAuth(app);
-
-const provider = new GoogleAuthProvider();
-for (const scope of DRIVE_SCOPES) {
-  provider.addScope(scope);
+function getDriveAuth() {
+  if (isPagesDemo) throw new Error('V ukážke nie je Google Disk pripojený.');
+  return getAuth(getApps()[0] ?? initializeApp(firebaseConfig));
 }
-// Always prompt account picker so Sophia can sign in with her own Google account
-provider.setCustomParameters({ prompt: 'select_account' });
 
 let isSigningIn = false;
 // Keep OAuth access token strictly in memory (never in localStorage/sessionStorage)
@@ -44,7 +40,7 @@ export interface DriveFileMeta {
 export function initGoogleAuth(
   onAuthChange: (state: { user: User | null; hasToken: boolean }) => void,
 ): () => void {
-  return onAuthStateChanged(auth, (user) => {
+  return onAuthStateChanged(getDriveAuth(), (user) => {
     if (user) {
       if (cachedAccessToken) {
         onAuthChange({ user, hasToken: true });
@@ -65,7 +61,10 @@ export async function signInWithGoogleDrive(): Promise<{
 }> {
   try {
     isSigningIn = true;
-    const result = await signInWithPopup(auth, provider);
+    const provider = new GoogleAuthProvider();
+    for (const scope of DRIVE_SCOPES) provider.addScope(scope);
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const result = await signInWithPopup(getDriveAuth(), provider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) {
       throw new Error('Nepodarilo sa získať povolenie pre Google Disk. Skús prihlásenie znova.');
@@ -82,7 +81,7 @@ export function getCachedDriveToken(): string | null {
 }
 
 export async function signOutGoogleDrive(): Promise<void> {
-  await auth.signOut();
+  await getDriveAuth().signOut();
   cachedAccessToken = null;
 }
 
@@ -120,7 +119,7 @@ export async function saveBackupToGoogleDrive(
     : {
         name: DRIVE_BACKUP_FILENAME,
         mimeType: 'application/json',
-        description: 'Záloha aplikácie Študovňa (Sophia 8.C) — tematické celky, zošity, testy a rozhovory s učiteľom.',
+        description: 'Záloha aplikácie Študovňa — tematické celky, zošity, testy a rozhovory s učiteľom.',
       };
 
   const multipartBody = [
@@ -192,7 +191,7 @@ export async function loadBackupFromGoogleDrive(
     payload: {
       version: typeof parsed.version === 'number' ? parsed.version : 1,
       savedAtIso: typeof parsed.savedAtIso === 'string' ? parsed.savedAtIso : new Date().toISOString(),
-      studentName: typeof parsed.studentName === 'string' ? parsed.studentName : 'Danielová Sophia',
+      studentName: typeof parsed.studentName === 'string' ? parsed.studentName : 'Študent',
       packs: parsed.packs,
       units: parsed.units,
       teacherMessages: Array.isArray(parsed.teacherMessages) ? parsed.teacherMessages : [],

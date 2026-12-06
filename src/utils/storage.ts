@@ -1,9 +1,11 @@
 import type { StudyPack, ThematicUnit, TutorMessage } from '../types/study';
 import { DEFAULT_SOPHIA_UNITS } from '../data/svp8Curriculum';
+import { isPagesDemo } from './deployment';
 
-const PACKS_STORAGE_KEY = 'studovna_sophia_packs_v3';
-const UNITS_STORAGE_KEY = 'studovna_sophia_units_v4';
-const TEACHER_CHAT_KEY = 'studovna_sophia_teacher_chat_v1';
+const prefix = isPagesDemo ? 'studovna_pages_demo' : 'studovna_sophia';
+const PACKS_STORAGE_KEY = `${prefix}_packs_v3`;
+const UNITS_STORAGE_KEY = `${prefix}_units_v4`;
+const TEACHER_CHAT_KEY = `${prefix}_teacher_chat_v1`;
 
 export function loadStudyPacks(): StudyPack[] {
   try {

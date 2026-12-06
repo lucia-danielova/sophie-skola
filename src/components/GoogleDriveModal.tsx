@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Cloud,
   CloudDownload,
@@ -15,6 +15,7 @@ import {
   DRIVE_BACKUP_FILENAME,
   findDriveBackupFile,
   getCachedDriveToken,
+  initGoogleAuth,
   loadBackupFromGoogleDrive,
   saveBackupToGoogleDrive,
   signInWithGoogleDrive,
@@ -54,6 +55,8 @@ export function GoogleDriveModal({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [remoteFile, setRemoteFile] = useState<DriveFileMeta | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirmation>(null);
+
+  useEffect(() => initGoogleAuth(onAuthUpdated), [onAuthUpdated]);
 
   if (!isOpen) return null;
 
@@ -123,7 +126,7 @@ export function GoogleDriveModal({
       const saved = await saveBackupToGoogleDrive(token, {
         version: 1,
         savedAtIso: new Date().toISOString(),
-        studentName: 'Danielová Sophia',
+        studentName: 'Študovňa',
         packs,
         units,
         teacherMessages,

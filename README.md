@@ -1,20 +1,24 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Študovňa
 
-# Run and deploy your AI Studio app
+[Otvoriť verejnú ukážku Študovne](https://lucia-danielova.github.io/sophie-skola/).
+Ukážka obsahuje vymyslený rozvrh a vzorové školské údaje. Tematické celky a učebné pomôcky
+fungujú v prehliadači. GitHub Pages nespúšťa server: AI učiteľ, automatické spracovanie príloh
+a textu z EduPage ani prepojenie s Google Diskom nie sú vo verejnej ukážke dostupné.
 
-This contains everything you need to run your app locally.
+## Nasadenie na GitHub Pages
 
-View your app in AI Studio: https://ai.studio/apps/7df5a6b0-ab93-4754-9b03-8b15dfae692d
+V nastavení repozitára **Settings > Pages > Source** vyber **GitHub Actions**.
+Po odoslaní zmien do vetvy `main` workflow nainštaluje závislosti podľa `bun.lock` a spustí
+`bun run build:pages`. Zverejní iba výstupný priečinok `dist` pod cestou `/sophie-skola/`,
+nie zdrojové súbory aplikácie. Na zostavenie ukážky netreba žiadne API kľúče.
 
-## Run Locally
+## Spustenie so serverom na vlastnom počítači
 
-**Prerequisites:**  Node.js
+1. Nainštaluj Bun 1.4.5 a podporovanú verziu Node.js (napríklad 24 LTS).
+2. V priečinku projektu spusti `bun install --frozen-lockfile`.
+3. Ak chceš používať AI, nastav `GEMINI_API_KEY` v prostredí servera. Nepoužívaj názov
+   s predponou `VITE_`: takú premennú by si sprístupnil prehliadaču.
+4. Spusti `bun run dev` a otvor adresu vypísanú v termináli.
 
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+Lokálna verzia používa na Google Disku súbor `Studovna-zaloha.json`. Ak chceš obnoviť
+staršiu zálohu s pôvodným názvom, najprv ju na svojom Disku premenuj na tento názov.

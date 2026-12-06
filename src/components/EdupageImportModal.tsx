@@ -3,6 +3,7 @@ import { X, Loader2, AlertCircle, Plus } from 'lucide-react';
 import type { SubjectCode, ThematicUnit } from '../types/study';
 import { CORE_STUDY_SUBJECTS } from '../data/sophiaTimetable';
 import { normalizeParsedEdupageUnits } from '../utils/studyEngine';
+import { isPagesDemo } from '../utils/deployment';
 
 interface EdupageImportModalProps {
   isOpen: boolean;
@@ -12,6 +13,7 @@ interface EdupageImportModalProps {
 }
 
 type ImportMode = 'ai-edupage' | 'manual';
+const pagesNotice = 'Automatické spracovanie textu z EduPage nie je vo verejnej ukážke dostupné. Celok môžeš pridať ručne. Uloží sa len v tomto prehliadači.';
 
 export function EdupageImportModal({
   isOpen,
@@ -19,7 +21,7 @@ export function EdupageImportModal({
   onClose,
   onAddUnits,
 }: EdupageImportModalProps) {
-  const [mode, setMode] = useState<ImportMode>('ai-edupage');
+  const [mode, setMode] = useState<ImportMode>(isPagesDemo ? 'manual' : 'ai-edupage');
   const [subjectCode, setSubjectCode] = useState<SubjectCode>(defaultSubjectCode);
   const [edupageText, setEdupageText] = useState('');
   const [manualTitle, setManualTitle] = useState('');
@@ -45,6 +47,10 @@ export function EdupageImportModal({
 
   const handleSubmitEdupage = async (e: FormEvent) => {
     e.preventDefault();
+    if (isPagesDemo) {
+      setError(pagesNotice);
+      return;
+    }
     setError(null);
     const trimmed = edupageText.trim();
     if (trimmed.length < 15) {
@@ -101,8 +107,7 @@ export function EdupageImportModal({
       id: `unit-manual-${Date.now()}`,
       subjectCode,
       title: manualTitle.trim(),
-      summary:
-        manualSummary.trim() || 'Tematický celok pridaný ručne k Sophiinmu rozvrhu.',
+      summary: manualSummary.trim() || 'Ručne pridaný tematický celok.',
       lessons: lessonsList,
       createdAtIso: new Date().toISOString(),
       source: 'manual',
@@ -126,11 +131,10 @@ export function EdupageImportModal({
         <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-200">
           <div>
             <h2 id="edupage-modal-title" className="font-display text-xl font-bold text-slate-900">
-              Vložiť učivo z EduPage do tematických celkov
+              {isPagesDemo ? 'Pridať tematický celok ručne' : 'Vložiť učivo z EduPage do tematických celkov'}
             </h2>
             <p className="text-sm text-slate-600 mt-1">
-              Skopíruj preberané témy z EduPage pre ľubovoľný Sophiin predmet a rozdelíme ich na
-              prehľadné tematické celky, ku ktorým budete denne prikladať fotky zo zošita.
+              {isPagesDemo ? pagesNotice : 'Skopíruj témy z EduPage alebo pridaj tematický celok ručne.'}
             </p>
           </div>
           <button
@@ -155,6 +159,7 @@ export function EdupageImportModal({
               type="button"
               role="tab"
               aria-selected={mode === 'ai-edupage'}
+              disabled={isPagesDemo}
               onClick={() => {
                 setMode('ai-edupage');
                 setError(null);
@@ -188,7 +193,7 @@ export function EdupageImportModal({
           {/* Subject picker shared by both modes */}
           <div className="space-y-1.5">
             <label htmlFor="edupage-subject-select" className="block text-sm font-medium text-slate-800">
-              Predmet zo Sophiinho rozvrhu (8.C)
+              Predmet
             </label>
             <select
               id="edupage-subject-select"
@@ -199,7 +204,7 @@ export function EdupageImportModal({
             >
               {CORE_STUDY_SUBJECTS.map((sub) => (
                 <option key={sub.code} value={sub.code}>
-                  {sub.name} ({sub.code}) — {sub.teacher}
+                  {sub.name} ({sub.code})
                 </option>
               ))}
             </select>

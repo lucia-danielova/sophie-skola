@@ -16,6 +16,7 @@ import type {
 } from '../types/study';
 import { CORE_STUDY_SUBJECTS, SOPHIA_SUBJECTS } from '../data/sophiaTimetable';
 import { validateAttachmentFile } from '../utils/studyEngine';
+import { isPagesDemo } from '../utils/deployment';
 import { DyscalculiaHelperPanel } from './DyscalculiaHelperPanel';
 
 interface TeacherViewProps {
@@ -34,6 +35,8 @@ interface PendingImage {
   dataBase64: string;
   previewDataUrl: string;
 }
+
+const pagesNotice = 'AI učiteľ vyžaduje server. Verejná ukážka neposiela otázky ani fotografie. Pomôcku na čísla a znamienka môžeš používať priamo v prehliadači.';
 
 const MODE_OPTIONS: Array<{ id: TeacherMode; label: string; hint: string }> = [
   {
@@ -134,23 +137,23 @@ export function TeacherView({
   const selectedPack = subjectPacks.find((p) => p.id === selectedPackId);
 
   const starterPrompts = useMemo(() => {
-    if (subjectCode === 'MAT' && selectedUnit?.id === 'edupage-mat-4-vyrazy') {
+    if (subjectCode === 'MAT' && selectedUnit?.title.toLowerCase().includes('výraz')) {
       return [
         'Vysvetli mi prosím vynímanie pred zátvorku úplne po 1 kroku.',
         'Daj mi 1 ľahký príklad na zjednodušovanie výrazov s premennou a skontroluj ma.',
-        'Stále si pletiem znamienka pri násobení výrazu číslom — pomôž mi s tým.',
-        'Vyskúšaj ma 1 otázkou z aktuálneho učiva Výrazy s premennou.',
+        'Ukáž mi, ako určím znamienko pri násobení výrazu číslom.',
+        'Vyskúšaj ma jednou otázkou o výrazoch s premennou.',
       ];
     }
     if (subjectCode === 'FYZ') {
       return [
-        'Prelož mi prosím dnešný vzorec z fyziky do obyčajných slov.',
+        'Vysvetli mi prosím fyzikálny vzorec obyčajnými slovami.',
         'Pomôž mi s prevodom jednotiek krok za krokom.',
         'Daj mi 1 jednoduchú úlohu na precvičenie.',
       ];
     }
     return [
-      `Vysvetli mi prosím dnešné učivo z predmetu ${subjectInfo?.name ?? subjectCode} jednoducho a po krokoch.`,
+      `Vysvetli mi prosím tému z predmetu ${subjectInfo?.name ?? subjectCode} jednoducho a po krokoch.`,
       'Daj mi 1 krátku otázku na vyskúšanie bez stresu.',
       'Ako si najlepšie zapamätám najdôležitejšie pojmy z tohto celku?',
     ];
@@ -193,6 +196,10 @@ export function TeacherView({
   };
 
   const sendMessage = async (textOverride?: string) => {
+    if (isPagesDemo) {
+      setError(pagesNotice);
+      return;
+    }
     const trimmed = (textOverride ?? input).trim();
     if ((!trimmed && !pendingImage) || loading) return;
 
@@ -283,14 +290,13 @@ export function TeacherView({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b-2 border-[#D8D1C0]">
         <div className="space-y-1.5 max-w-2xl">
           <p className="font-mono text-xs font-bold text-[#147489]">
-            OSOBNÝ AI UČITEĽ PRE SOPHIU · 8.C · DYSKALKÚLIA
+            {isPagesDemo ? 'VEREJNÁ UKÁŽKA' : 'VYSVETLENIA A PRECVIČOVANIE'}
           </p>
           <h1 className="font-display text-3xl font-bold text-[#221F1C] tracking-tight">
-            Tvoj osobný AI učiteľ krok za krokom
+            AI učiteľ a pomôcka na čísla
           </h1>
           <p className="text-sm text-[#4A443C] leading-relaxed">
-            Opýtaj sa na čokoľvek z tvojich predmetov, celkov z EduPage/ŠVP alebo prilož fotku
-            konkrétneho príkladu. Učiteľ vysvetľuje vždy po 1 malom kroku a bez stresu.
+            {isPagesDemo ? pagesNotice : 'Vyber si predmet a tému. Napíš otázku alebo prilož fotku príkladu a prejdeme si ho po krokoch.'}
           </p>
         </div>
 
@@ -311,7 +317,7 @@ export function TeacherView({
       {showHelper && <DyscalculiaHelperPanel />}
 
       {/* 2-column workspace: Left context controls, Right teacher conversation */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {!isPagesDemo && <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left column: Lesson context */}
         <aside className="lg:col-span-4 mc-card p-5 space-y-5">
           <div className="space-y-1">
@@ -319,14 +325,14 @@ export function TeacherView({
               Čo sa dnes učíme?
             </h2>
             <p className="text-xs text-[#4A443C]">
-              Vyber predmet a celok, aby učiteľ presne vedel, na čom pracujete v triede.
+              Vyber predmet a tematický celok, ktorý chceš precvičiť.
             </p>
           </div>
 
           <div className="space-y-4">
             <div className="space-y-1.5">
               <label htmlFor="teacher-subject" className="block text-xs font-bold text-[#221F1C]">
-                Predmet (8.C)
+                Predmet
               </label>
               <select
                 id="teacher-subject"
@@ -439,7 +445,7 @@ export function TeacherView({
                 AI Učiteľ · {subjectInfo?.name ?? subjectCode}
               </h2>
               <p className="text-xs text-[#C8C2B4] truncate mt-0.5">
-                {selectedUnit ? selectedUnit.title : `Učivo 8. ročníka ZŠ (${subjectCode})`}
+                {selectedUnit ? selectedUnit.title : `Témy predmetu (${subjectCode})`}
               </p>
             </div>
             {messages.length > 0 && (
@@ -460,7 +466,7 @@ export function TeacherView({
               <div className="space-y-6 py-4">
                 <div className="space-y-2 max-w-xl">
                   <p className="font-display text-lg font-bold text-[#221F1C]">
-                    Ahoj Sophia! Som tu ako tvoj trpezlivý učiteľ.
+                    Čomu sa chceš venovať?
                   </p>
                   <p className="text-sm text-[#4A443C] leading-relaxed">
                     Môžeme si v pokoji prejsť celok{' '}
@@ -508,7 +514,7 @@ export function TeacherView({
                         msg.role === 'user' ? 'text-[#D9F7C5]' : 'text-[#147489]'
                       }`}
                     >
-                      {msg.role === 'user' ? 'SOPHIA' : 'AI UČITEĽ'}
+                      {msg.role === 'user' ? 'TY' : 'AI UČITEĽ'}
                     </p>
                     {msg.content}
                   </div>
@@ -617,7 +623,7 @@ export function TeacherView({
             </button>
           </form>
         </section>
-      </div>
+      </div>}
     </main>
   );
 }

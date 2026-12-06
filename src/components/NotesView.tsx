@@ -84,7 +84,7 @@ export function NotesView({
         <div className="bg-white border border-slate-200 rounded-xl p-8 text-center">
           <p className="text-base font-semibold text-slate-900">
             {filter === 'todo'
-              ? 'Skvelé, Sophia! Všetky poznámky z tohto zošita už máš zvládnuté.'
+              ? 'Všetky poznámky z tohto zošita už máš zvládnuté.'
               : 'Zatiaľ nemáš žiadny bod označený ako zvládnutý.'}
           </p>
           <button

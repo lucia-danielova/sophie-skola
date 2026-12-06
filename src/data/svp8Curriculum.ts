@@ -1,14 +1,11 @@
 import type { ThematicUnit } from '../types/study';
 import { SOPHIA_EDUPAGE_MAT_UNITS } from './sophiaTimetable';
 
-const CREATED_ISO = '2026-12-06T09:00:00.000Z';
+const CREATED_ISO = '2000-01-01T00:00:00.000Z';
 
-/**
- * Complete Slovak 8th-grade (ISCED 2 / ŠVP) 36-week curriculum structured into thematic units
- * for all of Sophia's 8.C subjects, complementing her real EduPage MAT units.
- */
+// Illustrative 8th-grade topics. Week ranges suggest a pace, not a school's teaching schedule.
 export const SVP_8_CURRICULUM_UNITS: ThematicUnit[] = [
-  // === MATEMATIKA (upcoming ŠVP 8th-grade topics after Sophia's 4 real EduPage units) ===
+  // === MATEMATIKA ===
   {
     id: 'svp-mat-mocniny-pytagorova',
     subjectCode: 'MAT',
@@ -52,7 +49,7 @@ export const SVP_8_CURRICULUM_UNITS: ThematicUnit[] = [
     source: 'svp',
   },
 
-  // === SLOVENSKÝ JAZYK A LITERATÚRA (4 hod./týždeň) ===
+  // === SLOVENSKÝ JAZYK A LITERATÚRA ===
   {
     id: 'svp-sjl-1-skladba-vetne-cleny',
     subjectCode: 'SJL',
@@ -105,7 +102,7 @@ export const SVP_8_CURRICULUM_UNITS: ThematicUnit[] = [
     source: 'svp',
   },
 
-  // === FYZIKA (2 hod./týždeň) ===
+  // === FYZIKA ===
   {
     id: 'svp-fyz-1-optika',
     subjectCode: 'FYZ',
@@ -148,7 +145,7 @@ export const SVP_8_CURRICULUM_UNITS: ThematicUnit[] = [
     source: 'svp',
   },
 
-  // === CHÉMIA (2 hod./týždeň) ===
+  // === CHÉMIA ===
   {
     id: 'svp-che-1-atom-vazby',
     subjectCode: 'CHE',
@@ -191,7 +188,7 @@ export const SVP_8_CURRICULUM_UNITS: ThematicUnit[] = [
     source: 'svp',
   },
 
-  // === BIOLÓGIA (2 hod./týždeň – neživá príroda / geológia) ===
+  // === BIOLÓGIA (geológia) ===
   {
     id: 'svp-bio-1-zem-procesy',
     subjectCode: 'BIO',
@@ -234,7 +231,7 @@ export const SVP_8_CURRICULUM_UNITS: ThematicUnit[] = [
     source: 'svp',
   },
 
-  // === DEJEPIS (2 hod./týždeň) ===
+  // === DEJEPIS ===
   {
     id: 'svp-dej-1-osvietenstvo-revolucie',
     subjectCode: 'DEJ',
@@ -277,7 +274,7 @@ export const SVP_8_CURRICULUM_UNITS: ThematicUnit[] = [
     source: 'svp',
   },
 
-  // === GEOGRAFIA (2 hod./týždeň – Slovensko) ===
+  // === GEOGRAFIA (Slovensko) ===
   {
     id: 'svp-geg-1-poloha-priroda-sr',
     subjectCode: 'GEG',
@@ -307,7 +304,7 @@ export const SVP_8_CURRICULUM_UNITS: ThematicUnit[] = [
     source: 'svp',
   },
 
-  // === ANGLICKÝ JAZYK (3 hod./týždeň – A2/B1) ===
+  // === ANGLICKÝ JAZYK (A2/B1) ===
   {
     id: 'svp-anj-1-casy-minulost',
     subjectCode: 'ANJ',
@@ -337,7 +334,7 @@ export const SVP_8_CURRICULUM_UNITS: ThematicUnit[] = [
     source: 'svp',
   },
 
-  // === OBČIANSKA NÁUKA (1 hod./týždeň – Právo SR) ===
+  // === OBČIANSKA NÁUKA (Právo SR) ===
   {
     id: 'svp-obn-1-pravo-ustava-rodina',
     subjectCode: 'OBN',
@@ -366,7 +363,7 @@ export const SVP_8_CURRICULUM_UNITS: ThematicUnit[] = [
     source: 'svp',
   },
 
-  // === INFORMATIKA (1 hod./týždeň) ===
+  // === INFORMATIKA ===
   {
     id: 'svp-inf-1-bezpecnost-tabulky',
     subjectCode: 'INF',
@@ -442,10 +439,6 @@ export const SVP_8_CURRICULUM_UNITS: ThematicUnit[] = [
   },
 ];
 
-/**
- * Combined default units for Sophia (8.C):
- * Her 4 real EduPage MAT units come first, followed by the full Slovak 8th-grade ŠVP curriculum across all subjects.
- */
 export const DEFAULT_SOPHIA_UNITS: ThematicUnit[] = [
   ...SOPHIA_EDUPAGE_MAT_UNITS,
   ...SVP_8_CURRICULUM_UNITS,

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Calculator, FlaskConical, MessageSquare, Search, Sparkles } from 'lucide-react';
 import type { SubjectCode } from '../types/study';
 import { DyscalculiaHelperPanel } from './DyscalculiaHelperPanel';
+import { isPagesDemo } from '../utils/deployment';
 
 type CheatTab = 'MAT' | 'FYZ' | 'CHE';
 
@@ -48,14 +49,14 @@ export function CheatSheetsView({ initialTab = 'MAT', onAskTeacher }: CheatSheet
             <Calculator className="w-4 h-4" aria-hidden="true" />
             <span>{showCalc ? 'Skryť kalkulačku' : 'Kroková kalkulačka'}</span>
           </button>
-          <button
+          {!isPagesDemo && <button
             type="button"
             onClick={() => onAskTeacher(activeTab)}
             className="mc-btn-emerald inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-bold cursor-pointer"
           >
             <MessageSquare className="w-4 h-4" aria-hidden="true" />
             <span>Vysvetliť s AI učiteľom</span>
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -220,7 +221,7 @@ export function CheatSheetsView({ initialTab = 'MAT', onAskTeacher }: CheatSheet
                     Algebraické výrazy a mnohočleny
                   </h2>
                   <span className="font-mono text-[11px] font-bold text-[#9A6008]">
-                    AKTUÁLNE V 8.C
+                    ALGEBRA
                   </span>
                 </div>
                 <ul className="space-y-3 text-sm text-[#221F1C]">

@@ -238,7 +238,7 @@ export function DyscalculiaHelperPanel({ onClose }: DyscalculiaHelperPanelProps)
         </div>
       )}
 
-      {/* TAB 2: Sign & Variable Expression Cheat-sheet (directly tied to Sophia's MAT Celok 2, 3, 4) */}
+      {/* TAB 2: Sign & Variable Expression Cheat-sheet */}
       {tab === 'signs' && (
         <div className="space-y-3 text-sm text-slate-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
