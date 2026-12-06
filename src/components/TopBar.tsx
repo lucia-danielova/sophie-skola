@@ -1,6 +1,7 @@
 import { Cloud } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { AppSection } from '../types/study';
+import { isPagesDemo } from '../utils/deployment';
 
 interface TopBarProps {
   activeSection: AppSection;
@@ -105,7 +106,9 @@ export function TopBar({
         </nav>
 
         {/* Zone 3: Google Drive memory + Primary CTA */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        {isPagesDemo ? (
+          <span className="text-xs sm:text-sm font-semibold">Verejná ukážka</span>
+        ) : <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onOpenDriveModal}
@@ -127,7 +130,7 @@ export function TopBar({
           >
             Nafotiť zošit
           </button>
-        </div>
+        </div>}
       </div>
 
       {/* Compact mobile navigation row */}

@@ -11,6 +11,7 @@ import {
 import type { StudyPack, SubjectCode, ThematicUnit } from '../types/study';
 import { CORE_STUDY_SUBJECTS, SOPHIA_SUBJECTS } from '../data/sophiaTimetable';
 import { calculatePackMastery, pluralSk } from '../utils/studyEngine';
+import { isPagesDemo } from '../utils/deployment';
 
 interface ThematicUnitsViewProps {
   units: ThematicUnit[];
@@ -34,9 +35,9 @@ export function ThematicUnitsView({
   onDeleteUnit,
 }: ThematicUnitsViewProps) {
   const [subjectFilter, setSubjectFilter] = useState<SubjectCode | 'ALL'>(initialSubjectFilter);
-  const [expandedUnitIds, setExpandedUnitIds] = useState<Record<string, boolean>>({
-    'edupage-mat-4-vyrazy': true,
-  });
+  const [expandedUnitIds, setExpandedUnitIds] = useState<Record<string, boolean>>(() =>
+    units.length ? { [units[0].id]: true } : {},
+  );
 
   const filteredUnits = useMemo(() => {
     if (subjectFilter === 'ALL') return units;
@@ -53,15 +54,14 @@ export function ThematicUnitsView({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b-2 border-[#D8D1C0]">
         <div className="space-y-1.5 max-w-2xl">
           <p className="font-mono text-xs font-bold text-[#3C7B1D]">
-            EDUPAGE + ŠVP 8. ROČNÍK · 8.C
+            PREHĽAD UČIVA
           </p>
           <h1 className="font-display text-3xl font-bold text-[#221F1C] tracking-tight">
             Tematické celky podľa predmetov
           </h1>
           <p className="text-sm text-[#4A443C] leading-relaxed">
-            Máš tu tvoje skutočné hodiny matematiky z EduPage aj kompletný celoročný plán pre 8.
-            ročník (ŠVP). Ku každému celku môžeš pridať fotky zo zošita alebo ho precvičiť s AI
-            učiteľom.
+            Prezri si ukážkové témy podľa predmetu alebo pridaj vlastný celok.
+            {isPagesDemo && ' Vo verejnej ukážke môžeš pridávať celky ručne bez odoslania na server.'}
           </p>
         </div>
 
@@ -73,7 +73,7 @@ export function ThematicUnitsView({
           className="mc-btn-emerald inline-flex items-center gap-2 px-4 py-2.5 text-sm font-bold whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer"
         >
           <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
-          <span>Vložiť učivo z EduPage</span>
+          <span>{isPagesDemo ? 'Pridať celok ručne' : 'Vložiť učivo z EduPage'}</span>
         </button>
       </div>
 
@@ -119,15 +119,14 @@ export function ThematicUnitsView({
       {filteredUnits.length === 0 ? (
         <div className="mc-card p-10 text-center space-y-4">
           <h2 className="font-display text-xl font-bold text-[#221F1C]">
-            Pre predmet{' '}
             {subjectFilter === 'ALL'
-              ? 'zatiaľ nie sú'
-              : `${SOPHIA_SUBJECTS[subjectFilter].name} zatiaľ nemáš`}{' '}
-            vložené tematické celky
+              ? 'Zatiaľ tu nie sú žiadne tematické celky'
+              : `Predmet ${SOPHIA_SUBJECTS[subjectFilter].name} zatiaľ nemá tematické celky`}
           </h2>
           <p className="text-sm text-[#4A443C] max-w-md mx-auto">
-            Skopíruj preberané témy z EduPage (rovnako ako pri matematike) a automaticky ich
-            rozdelíme na prehľadné tematické celky.
+            {isPagesDemo
+              ? 'Zadaj názov celku a podľa potreby pridaj zoznam tém.'
+              : 'Pridaj celok ručne alebo ho vytvor zo zoznamu tém z EduPage.'}
           </p>
           <button
             type="button"
@@ -137,7 +136,7 @@ export function ThematicUnitsView({
             className="mc-btn-emerald inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
-            <span>Vložiť učivo z EduPage</span>
+            <span>{isPagesDemo ? 'Pridať celok ručne' : 'Vložiť učivo z EduPage'}</span>
           </button>
         </div>
       ) : (
@@ -163,10 +162,10 @@ export function ThematicUnitsView({
                       <span aria-hidden="true">·</span>
                       <span className="font-semibold text-[#221F1C]">
                         {unit.source === 'edupage'
-                          ? 'EduPage (prebraté)'
+                          ? 'Import z EduPage'
                           : unit.source === 'svp'
                             ? 'ŠVP 8. ročník'
-                            : 'Vlastný celok'}
+                            : 'Ručne pridaný celok'}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums">
@@ -191,6 +190,7 @@ export function ThematicUnitsView({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {!isPagesDemo && <>
                     <button
                       type="button"
                       onClick={() => onOpenTeacherForUnit(unit.subjectCode, unit.id)}
@@ -207,6 +207,7 @@ export function ThematicUnitsView({
                       <Camera className="w-4 h-4" aria-hidden="true" />
                       <span>Nafotiť zošit k celku</span>
                     </button>
+                    </>}
                     <button
                       type="button"
                       onClick={() => onDeleteUnit(unit.id)}
@@ -253,7 +254,7 @@ export function ThematicUnitsView({
                   </div>
                 )}
 
-                {/* Collapsible exact EduPage lesson list */}
+                {/* Collapsible lesson list */}
                 {unit.lessons.length > 0 && (
                   <div className="pt-4 border-t border-slate-100">
                     <button
@@ -265,12 +266,12 @@ export function ThematicUnitsView({
                       {isExpanded ? (
                         <>
                           <ChevronUp className="w-4 h-4" aria-hidden="true" />
-                          <span>Skryť preberané hodiny z EduPage ({unit.lessons.length})</span>
+                          <span>{unit.source === 'edupage' ? 'Skryť preberané hodiny z EduPage' : 'Skryť témy celku'} ({unit.lessons.length})</span>
                         </>
                       ) : (
                         <>
                           <ChevronDown className="w-4 h-4" aria-hidden="true" />
-                          <span>Zobraziť preberané hodiny z EduPage ({unit.lessons.length})</span>
+                          <span>{unit.source === 'edupage' ? 'Zobraziť preberané hodiny z EduPage' : 'Zobraziť témy celku'} ({unit.lessons.length})</span>
                         </>
                       )}
                     </button>

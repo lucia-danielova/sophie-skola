@@ -14,12 +14,12 @@ import {
   PERIOD_TIMES,
   SOPHIA_SUBJECTS,
   SOPHIA_TIMETABLE,
-  STUDENT_PROFILE,
   getCoreSubjectsForDay,
   getNextSchoolDayIndex,
   getSchoolDayIndex,
 } from '../data/sophiaTimetable';
 import { calculatePackMastery, pluralSk } from '../utils/studyEngine';
+import { isPagesDemo } from '../utils/deployment';
 
 interface TodayDashboardProps {
   packs: StudyPack[];
@@ -32,6 +32,7 @@ interface TodayDashboardProps {
   onOpenDriveModal: () => void;
   onSelectPack: (packId: string) => void;
   onNavigateUnits: (subjectCode?: SubjectCode) => void;
+  onOpenCheatSheets: () => void;
 }
 
 export function TodayDashboard({
@@ -45,6 +46,7 @@ export function TodayDashboard({
   onOpenDriveModal,
   onSelectPack,
   onNavigateUnits,
+  onOpenCheatSheets,
 }: TodayDashboardProps) {
   const todayIdx = getSchoolDayIndex();
   const nextSchoolDayIdx = getNextSchoolDayIndex();
@@ -65,34 +67,34 @@ export function TodayDashboard({
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-7 space-y-4">
           <p className="font-mono text-xs sm:text-sm font-semibold text-[#3C7B1D]">
-            {STUDENT_PROFILE.fullName} · {STUDENT_PROFILE.className} · {STUDENT_PROFILE.schoolName}
+            {isPagesDemo ? 'VEREJNÁ UKÁŽKA ŠTUDOVNE' : 'ŠTUDOVŇA'} · MODELOVÉ UČIVO
           </p>
           <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#221F1C] leading-[1.12] text-balance max-w-2xl">
-            Ahoj Sophia, poďme si v pokoji pripraviť dnešné učivo
+            Čo si dnes chceš precvičiť?
           </h1>
           <p className="text-base text-[#4A443C] leading-relaxed max-w-xl">
-            Odfoť sem strany zo zošita z dnešných hodín alebo sa rovno opýtaj svojho AI učiteľa.
-            Každú tému staviame po jednom malom bloku bez časového stresu — a všetko si môžeš
-            uložiť na svoj vlastný Google Disk.
+            {isPagesDemo
+              ? 'Vyber si tému z ukážkového rozvrhu, vyhľadaj vzorec v ťahákoch alebo vyskúšaj krokovú kalkulačku. Vlastné tematické celky môžeš pridať ručne.'
+              : 'Vyber si tematický celok, pridaj poznámky zo zošita alebo preber príklad s AI učiteľom.'}
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <button
               type="button"
-              onClick={() => onOpenUploadForSubject('MAT', 'edupage-mat-4-vyrazy')}
+              onClick={() => isPagesDemo ? onNavigateUnits() : onOpenUploadForSubject('MAT')}
               className="mc-btn-emerald inline-flex items-center gap-2 px-5 py-3 text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Camera className="w-4 h-4" aria-hidden="true" />
-              <span>Nafotiť dnešné zošity</span>
+              {isPagesDemo ? <BookOpen className="w-4 h-4" aria-hidden="true" /> : <Camera className="w-4 h-4" aria-hidden="true" />}
+              <span>{isPagesDemo ? 'Pozrieť tematické celky' : 'Nafotiť dnešné zošity'}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => onOpenTeacher('MAT', 'edupage-mat-4-vyrazy')}
+              onClick={() => isPagesDemo ? onOpenCheatSheets() : onOpenTeacher('MAT')}
               className="mc-btn-diamond inline-flex items-center gap-2 px-4 py-3 text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <MessageSquare className="w-4 h-4" aria-hidden="true" />
-              <span>Spýtať sa AI učiteľa</span>
+              {isPagesDemo ? <BookOpen className="w-4 h-4" aria-hidden="true" /> : <MessageSquare className="w-4 h-4" aria-hidden="true" />}
+              <span>{isPagesDemo ? 'Otvoriť ťaháky' : 'Spýtať sa AI učiteľa'}</span>
             </button>
 
             <button
@@ -101,7 +103,7 @@ export function TodayDashboard({
               className="mc-btn-stone inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <FileSpreadsheet className="w-4 h-4 text-[#4E9A28]" aria-hidden="true" />
-              <span>Vložiť z EduPage</span>
+              <span>{isPagesDemo ? 'Pridať celok ručne' : 'Vložiť z EduPage'}</span>
             </button>
           </div>
         </div>
@@ -110,9 +112,9 @@ export function TodayDashboard({
         <div className="lg:col-span-5 mc-card overflow-hidden">
           <div className="px-5 py-3.5 bg-[#F5ECE0] border-b-2 border-[#3A352F] flex items-baseline justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold text-[#6B4522]">Najbližší školský deň</p>
+              <p className="text-xs font-semibold text-[#6B4522]">Ukážkový rozvrh</p>
               <h2 className="font-display text-lg font-bold text-[#221F1C] mt-0.5">
-                {nextSchoolDay.fullLabel} — na čo sa pripraviť
+                {nextSchoolDay.fullLabel} — predmety na precvičenie
               </h2>
             </div>
             <span className="font-mono text-xs font-bold text-[#3C7B1D]">
@@ -144,18 +146,18 @@ export function TodayDashboard({
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={() => onOpenTeacher(sub.code)}
+                      onClick={() => isPagesDemo ? onNavigateUnits(sub.code) : onOpenTeacher(sub.code)}
                       className="px-2.5 py-1.5 text-xs font-semibold text-[#0F5C6E] bg-[#E6F7FA] border border-[#1989A1]/40 hover:bg-[#D2F0F6] transition-colors whitespace-nowrap cursor-pointer"
                     >
-                      Učiteľ
+                      {isPagesDemo ? 'Celky' : 'Učiteľ'}
                     </button>
-                    <button
+                    {!isPagesDemo && <button
                       type="button"
                       onClick={() => onOpenUploadForSubject(sub.code)}
                       className="px-2.5 py-1.5 text-xs font-semibold text-[#23540E] bg-[#E9F6DF] border border-[#4E9A28]/40 hover:bg-[#D8EEC8] transition-colors whitespace-nowrap cursor-pointer"
                     >
                       + Zošit
-                    </button>
+                    </button>}
                   </div>
                 </li>
               );
@@ -166,7 +168,7 @@ export function TodayDashboard({
 
       {/* Google Drive "Truhlica pamäte" strip */}
       <section
-        aria-label="Zálohovanie na vlastný Google Disk"
+        aria-label={isPagesDemo ? 'Ukladanie vo verejnej ukážke' : 'Zálohovanie na vlastný Google Disk'}
         className="mc-card-oak p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       >
         <div className="flex items-start gap-3.5 max-w-2xl">
@@ -175,35 +177,34 @@ export function TodayDashboard({
           </div>
           <div>
             <h2 className="font-display text-base font-bold text-[#221F1C]">
-              Truhlica pamäte na tvojom Google Disku
+              {isPagesDemo ? 'Zmeny zostanú v tomto prehliadači' : 'Truhlica pamäte na tvojom Google Disku'}
             </h2>
             <p className="text-xs sm:text-sm text-[#4A443C] mt-0.5 leading-relaxed">
-              {driveUser && hasDriveToken
-                ? `Prihlásená ako ${driveUser.email}. Svoje celky, nafotené zošity aj pokrok si môžeš kedykoľvek uložiť alebo obnoviť z Google Disku.`
+              {isPagesDemo ? 'Google Disk nie je súčasťou verejnej ukážky. Prihlásenie nie je potrebné. AI rozhovory, spracovanie zošitov a automatický import z EduPage vyžadujú server.'
+                : driveUser && hasDriveToken
+                ? `Pripojený účet: ${driveUser.email}. Celky, zošity aj pokrok môžeš uložiť na Google Disk alebo obnoviť zo zálohy.`
                 : 'Prihlás sa svojím vlastným Google účtom a ukladaj si všetky zošity, testy aj pokrok na svoj vlastný Google Disk — z telefónu aj počítača.'}
             </p>
           </div>
         </div>
 
-        <button
+        {!isPagesDemo && <button
           type="button"
           onClick={onOpenDriveModal}
           className="mc-btn-stone px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer"
         >
           {driveUser && hasDriveToken ? 'Uložiť / obnoviť z Disku' : 'Prihlásiť Google Disk'}
-        </button>
+        </button>}
       </section>
 
-      {/* Priority focus subjects from Sophia's real 1st term EduPage grades */}
-      <section aria-label="Na čom teraz najviac záleží" className="space-y-4">
+      <section aria-label="Predmety na opakovanie" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <h2 className="font-display text-2xl font-bold text-[#221F1C]">
-              Kde teraz krátke denné opakovanie pomôže najviac
+              Predmety na krátke opakovanie
             </h2>
             <p className="text-sm text-[#4A443C] mt-1">
-              Podľa prospechu za {STUDENT_PROFILE.termLabel}. Chémia (2, 1), Dejepis (zlepšenie na
-              2) aj výchovy (1) ti idú super — tu pridáme pokojné krokové opakovanie.
+              Vyber si predmet a pozri si dostupné témy. Zobrazené známky sú vymyslené príklady.
             </p>
           </div>
           <button
@@ -229,7 +230,7 @@ export function TodayDashboard({
                   <div className="flex items-center justify-between gap-2 text-xs text-[#6B6358]">
                     <span className="font-mono font-bold text-[#9A6008]">{sub.code}</span>
                     <span className="font-mono tabular-nums truncate">
-                      Známky: {sub.gradesSummary}
+                      Ukážkové známky: {sub.gradesSummary}
                     </span>
                   </div>
                   <h3 className="font-display text-lg font-bold text-[#221F1C]">{sub.name}</h3>
@@ -245,13 +246,13 @@ export function TodayDashboard({
                     {pluralSk(unitCount, 'celok', 'celky', 'celkov')} ·{' '}
                     {pluralSk(packCount, 'zošit', 'zošity', 'zošitov')}
                   </button>
-                  <button
+                  {!isPagesDemo && <button
                     type="button"
                     onClick={() => onOpenTeacher(sub.code)}
                     className="font-bold text-[#147489] hover:underline cursor-pointer whitespace-nowrap"
                   >
                     Učiteľ →
-                  </button>
+                  </button>}
                 </div>
               </article>
             );
@@ -267,7 +268,9 @@ export function TodayDashboard({
               Tvoje domáce plány zo zošitov
             </h2>
             <p className="text-sm text-[#4A443C] mt-1">
-              Každý nafotený zošit sa zmení na 4-krokový plán s poznámkami, kartičkami a testami.
+              {isPagesDemo
+                ? 'Tu sa zobrazujú plány z uložených zošitov. V ukážke sa nové zošity nenahrávajú.'
+                : 'Zo zošita môžeš vytvoriť plán s poznámkami, kartičkami a testami.'}
             </p>
           </div>
         </div>
@@ -276,26 +279,26 @@ export function TodayDashboard({
           <div className="mc-card p-8 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
               <p className="font-mono text-xs font-bold text-[#3C7B1D]">
-                PRIPRAVENÉ NA PRVÉ FOTKY ZO ZOŠITA
+                DOMÁCE PLÁNY
               </p>
               <h3 className="font-display text-xl font-bold text-[#221F1C]">
                 Zatiaľ tu nemáš nahratý žiadny zošit
               </h3>
               <p className="text-sm text-[#4A443C] leading-relaxed">
-                Všetky tematické celky pre 8. ročník (vrátane tvojho aktuálneho EduPage celku{' '}
-                <strong className="text-[#221F1C]">Výrazy a výrazy s premennou</strong>) už máš
-                pripravené. Stačí odfotiť dnešné strany zo zošita alebo rovno spustiť AI učiteľa.
+                {isPagesDemo
+                  ? 'Začni ukážkovým celkom z matematiky alebo nájdi ďalší predmet v rozvrhu.'
+                  : 'Začni ukážkovým celkom z matematiky alebo pridaj zošit s vlastným učivom.'}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <button
+              {!isPagesDemo && <button
                 type="button"
-                onClick={() => onOpenUploadForSubject('MAT', 'edupage-mat-4-vyrazy')}
+                onClick={() => onOpenUploadForSubject('MAT')}
                 className="mc-btn-emerald inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold cursor-pointer"
               >
                 <Camera className="w-4 h-4" aria-hidden="true" />
                 <span>Nafotiť zošit z matematiky</span>
-              </button>
+              </button>}
               <button
                 type="button"
                 onClick={() => onNavigateUnits('MAT')}
@@ -360,19 +363,20 @@ export function TodayDashboard({
         )}
       </section>
 
-      {/* Sophia's Exact 8.C Weekly Timetable */}
-      <section aria-label="Rozvrh hodín 8.C Danielová Sophia" className="space-y-4">
+      <section aria-label="Ukážkový rozvrh hodín" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <h2 className="font-display text-2xl font-bold text-[#221F1C]">
-              Stály rozvrh hodín — 8.C
+              Ukážkový týždenný rozvrh
             </h2>
             <p className="text-sm text-[#4A443C] mt-1">
-              Klikni na ľubovoľný blok predmetu v rozvrhu a hneď môžeš nafotiť dnešný zošit.
+              {isPagesDemo
+                ? 'Vyber zvýraznený predmet a pozri si jeho tematické celky.'
+                : 'Vyber predmet v rozvrhu a pridaj k nemu zošit.'}
             </p>
           </div>
           <p className="font-mono text-xs text-[#6B6358]">
-            Platnosť rozvrhu: 5. 11. 2026 · ZŠ Dudova 2
+            Modelový týždeň
           </p>
         </div>
 
@@ -425,8 +429,9 @@ export function TodayDashboard({
                         >
                           <button
                             type="button"
-                            onClick={() => onOpenUploadForSubject(lesson.subjectCode)}
-                            aria-label={`${day.fullLabel} ${lesson.period}. hodina: ${info.name} — nahrať zošit`}
+                            disabled={isPagesDemo && !isCore}
+                            onClick={() => isPagesDemo ? onNavigateUnits(lesson.subjectCode) : onOpenUploadForSubject(lesson.subjectCode)}
+                            aria-label={`${day.fullLabel} ${lesson.period}. hodina: ${info.name}${isPagesDemo ? (isCore ? ' — pozrieť celky' : '') : ' — nahrať zošit'}`}
                             className={`w-full h-full min-h-[72px] p-2.5 text-left transition-colors flex flex-col justify-between cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4E9A28] border-2 ${
                               isPriority
                                 ? 'bg-[#FDF4DF] hover:bg-[#F9E7BE] border-[#C98212]/70'
@@ -446,9 +451,6 @@ export function TodayDashboard({
                                 }`}
                               >
                                 {lesson.subjectCode}
-                              </span>
-                              <span className="font-mono text-[10px] text-[#6B6358] truncate">
-                                {lesson.teacherShort}
                               </span>
                             </div>
                             <div className="text-[11px] font-medium text-[#3A352F] truncate mt-1">

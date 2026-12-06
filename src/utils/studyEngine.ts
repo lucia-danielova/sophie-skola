@@ -462,7 +462,7 @@ export function normalizeParsedEdupageUnits(
 }
 
 /**
- * Safe single-step arithmetic evaluator for Sophia's dyscalculia calculator helper.
+ * Safe single-step arithmetic evaluator for the calculator helper.
  * Accepts comma or dot decimals (e.g. "2,5", "10.5").
  */
 export function evaluateSafeArithmetic(

@@ -13,6 +13,9 @@ import {
   normalizeGeneratedStudyPack,
   validateAttachmentFile,
 } from '../utils/studyEngine';
+import { isPagesDemo } from '../utils/deployment';
+
+const pagesNotice = 'Nahrávanie zošitov a vytváranie plánov vyžaduje server. Verejná ukážka neprijíma súbory ani poznámky. Na precvičenie môžeš použiť ťaháky a krokovú kalkulačku.';
 
 interface UploadModalProps {
   isOpen: boolean;
@@ -187,6 +190,10 @@ export function UploadModal({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isPagesDemo) {
+      setError(pagesNotice);
+      return;
+    }
     setError(null);
 
     const trimmedText = pastedText.trim();
@@ -288,8 +295,7 @@ export function UploadModal({
               Nafotiť alebo nahrať dnešný zošit
             </h2>
             <p className="text-sm text-slate-600 mt-1">
-              Z fotiek zo zošita pripravíme pre Sophiu 4-krokový plán na doma, mikrokroky pre
-              dyskalkúliu, kartičky aj testy — presne podľa toho, čo dnes brali.
+              {isPagesDemo ? pagesNotice : 'Z fotiek alebo poznámok pripravíme domáci plán, kartičky a testy k vybranej téme.'}
             </p>
           </div>
           <button
@@ -303,12 +309,12 @@ export function UploadModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+        {!isPagesDemo && <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
           {/* Subject + Date + Thematic Unit */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label htmlFor="pack-subject-select" className="block text-sm font-medium text-slate-800">
-                Predmet (8.C)
+                Predmet
               </label>
               <select
                 id="pack-subject-select"
@@ -531,14 +537,14 @@ export function UploadModal({
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  <span>Pripravujem domáci plán pre Sophiu...</span>
+                  <span>Pripravujem domáci plán...</span>
                 </>
               ) : (
                 <span>Pripraviť domáci plán a testy</span>
               )}
             </button>
           </div>
-        </form>
+        </form>}
       </div>
     </div>
   );

@@ -25,7 +25,7 @@ export function HomePlanView({
   const totalMinutes = steps.reduce((sum, s) => sum + s.durationMinutes, 0);
 
   return (
-    <section aria-label="Domáci učebný plán pre Sophiu" className="space-y-6">
+    <section aria-label="Domáci učebný plán" className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <h2 className="text-xl font-semibold text-slate-900">

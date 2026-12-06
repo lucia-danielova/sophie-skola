@@ -4,6 +4,7 @@ import type { StudyPack, SubjectCode, ThematicUnit } from '../types/study';
 import { CORE_STUDY_SUBJECTS, SOPHIA_SUBJECTS } from '../data/sophiaTimetable';
 import { calculatePackMastery, pluralSk } from '../utils/studyEngine';
 import { ResilientImage } from './ResilientImage';
+import { isPagesDemo } from '../utils/deployment';
 
 interface PacksListViewProps {
   packs: StudyPack[];
@@ -33,24 +34,25 @@ export function PacksListView({
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slate-200">
         <div className="space-y-1.5 max-w-2xl">
-          <p className="text-xs font-semibold text-blue-700">Denný fotodenník zo zošitov · 8.C</p>
+          <p className="text-xs font-semibold text-blue-700">Prehľad zošitov</p>
           <h1 className="font-display text-3xl font-bold text-slate-900 tracking-tight">
             Nafotené zošity, domáce plány a testy
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Všetky tvoje nafotené strany zo zošitov na jednom mieste — s krokovým plánom na doma,
-            kartičkami, testami a doučovateľkou.
+            {isPagesDemo
+              ? 'Verejná ukážka neprijíma fotografie ani iné súbory. V časti Celky nájdeš témy na precvičenie.'
+              : 'Zošity na jednom mieste — s plánom na doma, kartičkami, testami a doučovateľkou.'}
           </p>
         </div>
 
-        <button
+        {!isPagesDemo && <button
           type="button"
           onClick={() => onOpenUpload(subjectFilter === 'ALL' ? 'MAT' : subjectFilter)}
           className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer"
         >
           <Camera className="w-4 h-4" aria-hidden="true" />
           <span>Nafotiť nový zošit</span>
-        </button>
+        </button>}
       </div>
 
       {/* Subject filter */}
@@ -97,17 +99,18 @@ export function PacksListView({
             Zatiaľ tu nie sú žiadne nafotené zošity
           </h2>
           <p className="text-sm text-slate-600 max-w-md mx-auto">
-            Keď príde Sophia zo školy, stačí odfotiť dnešné strany zo zošita. Okamžite vznikne
-            domáci plán učenia krok za krokom, kartičky aj testy presne z toho, čo sa učili.
+            {isPagesDemo
+              ? 'Na učenie bez zošita môžeš použiť aj ťaháky so vzorcami a krokovú kalkulačku.'
+              : 'Nahraj strany zo zošita alebo vlož poznámky, z ktorých chceš pripraviť plán učenia.'}
           </p>
-          <button
+          {!isPagesDemo && <button
             type="button"
             onClick={() => onOpenUpload(subjectFilter === 'ALL' ? 'MAT' : subjectFilter)}
             className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors cursor-pointer"
           >
             <Camera className="w-4 h-4" aria-hidden="true" />
             <span>Nafotiť prvý zošit</span>
-          </button>
+          </button>}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

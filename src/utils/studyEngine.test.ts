@@ -18,6 +18,7 @@ import {
   validateAttachmentFile,
 } from './studyEngine';
 import {
+  PERIOD_TIMES,
   SOPHIA_EDUPAGE_MAT_UNITS,
   SOPHIA_TIMETABLE,
   getCoreSubjectsForDay,
@@ -59,9 +60,9 @@ test('calculatePackMastery computes accurate weighted progress and homePlan coun
     id: 'test-pack',
     title: 'Výrazy s premennou',
     subjectCode: 'MAT',
-    lessonDateIso: '2026-12-04',
+    lessonDateIso: '2000-01-03',
     summary: 'Zhrnutie',
-    createdAtIso: '2026-12-04T14:00:00.000Z',
+    createdAtIso: '2000-01-03T14:00:00.000Z',
     homePlan: buildDefaultHomePlan('Výrazy s premennou').map((step, i) => ({
       ...step,
       completed: i < 2,
@@ -94,7 +95,7 @@ test('calculatePackMastery computes accurate weighted progress and homePlan coun
   // With quiz 100%: 0.5*0.4 + 0.75*0.4 + 1.0*0.2 = 0.2 + 0.3 + 0.2 = 70%
   const withQuizStats = calculatePackMastery({
     ...basePack,
-    quizHistory: [{ dateIso: '2026-12-04T15:00:00.000Z', score: 5, total: 5, mode: 'mcq' }],
+    quizHistory: [{ dateIso: '2000-01-03T15:00:00.000Z', score: 5, total: 5, mode: 'mcq' }],
   });
   assert.equal(withQuizStats.percent, 70);
   assert.equal(withQuizStats.latestQuizPercent, 100);
@@ -200,13 +201,13 @@ test('normalizeGeneratedStudyPack clamps indices, normalizes subjectCode, and ge
         },
       ],
     },
-    { attachments: [], unitId: 'edupage-mat-4-vyrazy', lessonDateIso: '2026-12-04' },
+    { attachments: [], unitId: 'edupage-mat-4-vyrazy', lessonDateIso: '2000-01-03' },
   );
 
   assert.equal(pack.title, 'Vynímanie pred zátvorku');
   assert.equal(pack.subjectCode, 'MAT');
   assert.equal(pack.unitId, 'edupage-mat-4-vyrazy');
-  assert.equal(pack.lessonDateIso, '2026-12-04');
+  assert.equal(pack.lessonDateIso, '2000-01-03');
   assert.equal(pack.homePlan.length, 4);
   assert.deepEqual(pack.keyPoints[0].stepByStep, ['Pozri na čísla 6 a 9.', 'Obe delí číslo 3.']);
   assert.equal(pack.quizQuestions[0].correctIndex, 3);
@@ -219,7 +220,7 @@ test('normalizeParsedEdupageUnits maps raw EduPage JSON into ThematicUnit array'
       {
         title: 'Sila a pohyb',
         summary: 'Základné veličiny vo fyzike.',
-        lessons: ['01.12.2026 · Gravitačná sila', '03.12.2026 · Trecia sila'],
+        lessons: ['Znázorni smer sily.', '', 'Porovnaj pohyb na dvoch povrchoch.'],
       },
     ],
     'FYZ',
@@ -227,7 +228,7 @@ test('normalizeParsedEdupageUnits maps raw EduPage JSON into ThematicUnit array'
   assert.equal(units.length, 1);
   assert.equal(units[0].subjectCode, 'FYZ');
   assert.equal(units[0].title, 'Sila a pohyb');
-  assert.equal(units[0].lessons.length, 2);
+  assert.deepEqual(units[0].lessons, ['Znázorni smer sily.', 'Porovnaj pohyb na dvoch povrchoch.']);
   assert.equal(units[0].source, 'edupage');
 });
 
@@ -256,30 +257,22 @@ test('evaluateSafeArithmetic handles Slovak decimal commas, negatives, and block
   assert.equal(divZero.ok, false);
 });
 
-test('Sophia 8.C timetable and EduPage MAT thematic units are complete and accurate', () => {
-  assert.equal(SOPHIA_TIMETABLE.length, 5);
-  const totalSlots = SOPHIA_TIMETABLE.reduce((sum, day) => sum + day.lessons.length, 0);
-  assert.equal(totalSlots, 30);
+test('sample week aligns with its period headers and lists each core subject once in lesson order', () => {
+  assert.deepEqual(SOPHIA_TIMETABLE.map((day) => day.dayIndex), [0, 1, 2, 3, 4]);
+  for (const day of SOPHIA_TIMETABLE) {
+    assert.deepEqual(day.lessons.map((lesson) => lesson.period), PERIOD_TIMES.map((p) => p.period));
+  }
 
-  // Check Monday 1st period VUM, 5th MAT; Friday 1st MAT, 3rd OBN
-  assert.equal(SOPHIA_TIMETABLE[0].lessons[0].subjectCode, 'VUM');
-  assert.equal(SOPHIA_TIMETABLE[0].lessons[4].subjectCode, 'MAT');
-  assert.equal(SOPHIA_TIMETABLE[4].lessons[0].subjectCode, 'MAT');
-  assert.equal(SOPHIA_TIMETABLE[4].lessons[2].subjectCode, 'OBN');
-
-  // Core subjects on Friday: MAT, FYZ, OBN, SJL, CHE (excludes HUV)
+  // The sample Friday has two consecutive language lessons and a non-core art lesson.
   const fridayCore = getCoreSubjectsForDay(4).map((s) => s.code);
-  assert.deepEqual(fridayCore, ['MAT', 'FYZ', 'OBN', 'SJL', 'CHE']);
+  assert.deepEqual(fridayCore, ['BIO', 'SJL', 'GEG']);
+  assert.deepEqual(getCoreSubjectsForDay(5), []);
+});
 
-  // Next school day mapping: Mon->Tue(1), Thu->Fri(4), Fri/Sat/Sun->Mon(0)
-  assert.equal(getNextSchoolDayIndex(new Date('2026-12-07T10:00:00Z')), 1); // Mon -> Tue
-  assert.equal(getNextSchoolDayIndex(new Date('2026-12-10T10:00:00Z')), 4); // Thu -> Fri
-  assert.equal(getNextSchoolDayIndex(new Date('2026-12-11T10:00:00Z')), 0); // Fri -> Mon
-  assert.equal(getNextSchoolDayIndex(new Date('2026-12-06T10:00:00Z')), 0); // Sun -> Mon
-
-  // 4 real EduPage MAT units, Celok 4 has 17 lessons
-  assert.equal(SOPHIA_EDUPAGE_MAT_UNITS.length, 4);
-  assert.equal(SOPHIA_EDUPAGE_MAT_UNITS[0].lessons.length, 17);
+test('next school day advances through the sample week and wraps over the weekend', () => {
+  // Start on Monday in local time, matching the planner's weekday calculation.
+  const nextDays = Array.from({ length: 7 }, (_, i) => getNextSchoolDayIndex(new Date(2000, 0, 3 + i)));
+  assert.deepEqual(nextDays, [1, 2, 3, 4, 0, 0, 0]);
 });
 
 test('shuffleItems preserves items and formatBytes formats cleanly', () => {
@@ -300,15 +293,22 @@ test('pluralSk formats Slovak singular, paucal (2-4), and plural (0, 5+) correct
   assert.equal(pluralSk(0, 'príloha', 'prílohy', 'príloh'), '0 príloh');
 });
 
-test('DEFAULT_SOPHIA_UNITS includes real EduPage MAT units plus full ŠVP 8th-grade curriculum across all core subjects', () => {
-  const subjectsCovered = new Set(DEFAULT_SOPHIA_UNITS.map((u) => u.subjectCode));
+test('defaults open the linked sample math unit and include curriculum for all core subjects', () => {
+  const curriculum = DEFAULT_SOPHIA_UNITS.filter((u) => u.source === 'svp');
+  const subjectsCovered = new Set(curriculum.map((u) => u.subjectCode));
   for (const code of ['MAT', 'SJL', 'FYZ', 'CHE', 'BIO', 'DEJ', 'GEG', 'ANJ', 'OBN', 'INF'] as const) {
     assert.equal(subjectsCovered.has(code), true, `Missing curriculum units for ${code}`);
   }
   assert.equal(DEFAULT_SOPHIA_UNITS[0].id, 'edupage-mat-4-vyrazy');
-  assert.equal(DEFAULT_SOPHIA_UNITS[0].source, 'edupage');
-  assert.equal(
-    DEFAULT_SOPHIA_UNITS.some((u) => u.source === 'svp'),
-    true,
-  );
+  assert.deepEqual(DEFAULT_SOPHIA_UNITS.filter((u) => u.source === 'manual'), SOPHIA_EDUPAGE_MAT_UNITS);
+  assert.ok(DEFAULT_SOPHIA_UNITS.every((u) => u.source !== 'edupage'));
+  assert.equal(new Set(DEFAULT_SOPHIA_UNITS.map((u) => u.id)).size, DEFAULT_SOPHIA_UNITS.length);
+  assert.ok(SOPHIA_EDUPAGE_MAT_UNITS.length > 0);
+  for (const unit of SOPHIA_EDUPAGE_MAT_UNITS) {
+    assert.equal(unit.subjectCode, 'MAT');
+    assert.ok(unit.lessons.length > 0);
+    for (const lesson of unit.lessons) {
+      assert.doesNotMatch(lesson, /^\s*(?:\d{1,2}\.\s*\d{1,2}\.\s*\d{4}|\d{4}-\d{2}-\d{2})/);
+    }
+  }
 });

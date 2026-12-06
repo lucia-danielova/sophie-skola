@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import type {
   AppSection,
@@ -17,7 +17,8 @@ import {
   saveTeacherMessages,
   saveThematicUnits,
 } from './utils/storage';
-import { initGoogleAuth, type DriveBackupPayload } from './utils/googleDrive';
+import type { DriveBackupPayload } from './utils/googleDrive';
+import { isPagesDemo } from './utils/deployment';
 import { updateFlashcardConfidence } from './utils/studyEngine';
 import { TopBar } from './components/TopBar';
 import { TodayDashboard } from './components/TodayDashboard';
@@ -28,7 +29,11 @@ import { CheatSheetsView } from './components/CheatSheetsView';
 import { StudyWorkspace } from './components/StudyWorkspace';
 import { UploadModal } from './components/UploadModal';
 import { EdupageImportModal } from './components/EdupageImportModal';
-import { GoogleDriveModal } from './components/GoogleDriveModal';
+
+// Keep the build-time check at the import so Pages emits no Drive or Firebase chunk.
+const GoogleDriveModal = import.meta.env.MODE === 'pages' ? null : lazy(async () => ({
+  default: (await import('./components/GoogleDriveModal')).GoogleDriveModal,
+}));
 
 export default function App() {
   const [packs, setPacks] = useState<StudyPack[]>(() => loadStudyPacks());
@@ -39,7 +44,7 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<AppSection>('today');
   const [unitsSubjectFilter, setUnitsSubjectFilter] = useState<SubjectCode | 'ALL'>('ALL');
   const [teacherSubject, setTeacherSubject] = useState<SubjectCode>('MAT');
-  const [teacherUnitId, setTeacherUnitId] = useState<string>('edupage-mat-4-vyrazy');
+  const [teacherUnitId, setTeacherUnitId] = useState<string>('');
   const [activePackId, setActivePackId] = useState<string | null>(null);
   const [activeMode, setActiveMode] = useState<StudyMode>('plan');
 
@@ -51,16 +56,10 @@ export default function App() {
   const [edupageDefaultSubject, setEdupageDefaultSubject] = useState<SubjectCode>('FYZ');
 
   const [driveModalOpen, setDriveModalOpen] = useState(false);
-  const [driveUser, setDriveUser] = useState<User | null>(null);
-  const [hasDriveToken, setHasDriveToken] = useState(false);
-
-  useEffect(() => {
-    const unsubscribe = initGoogleAuth(({ user, hasToken }) => {
-      setDriveUser(user);
-      setHasDriveToken(hasToken);
-    });
-    return () => unsubscribe();
-  }, []);
+  const [{ user: driveUser, hasToken: hasDriveToken }, setDriveAuth] = useState<{
+    user: User | null;
+    hasToken: boolean;
+  }>({ user: null, hasToken: false });
 
   useEffect(() => {
     saveStudyPacks(packs);
@@ -213,7 +212,7 @@ export default function App() {
         hasDriveToken={hasDriveToken}
         onNavigateSection={handleNavigateSection}
         onOpenDriveModal={() => setDriveModalOpen(true)}
-        onOpenUpload={() => handleOpenUpload('MAT', 'edupage-mat-4-vyrazy')}
+        onOpenUpload={() => handleOpenUpload('MAT')}
       />
 
       <div className="flex-1">
@@ -277,6 +276,7 @@ export default function App() {
             onOpenDriveModal={() => setDriveModalOpen(true)}
             onSelectPack={(id) => handleOpenPack(id, 'plan')}
             onNavigateUnits={handleNavigateUnits}
+            onOpenCheatSheets={() => handleNavigateSection('cheatsheets')}
           />
         )}
       </div>
@@ -284,9 +284,11 @@ export default function App() {
       <footer className="bg-[#2B2723] text-[#C8C2B4] border-t-4 border-[#5FA832] mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
           <p className="font-semibold text-[#F8F5EC]">
-            Študovňa pre Sophiu (8.C) — učenie po malých blokoch zo zošitov, EduPage a ŠVP.
+            Študovňa — učenie po malých krokoch.
           </p>
-          <p>Ukladá sa v prehliadači aj na vlastný Google Disk po prihlásení.</p>
+          <p>{isPagesDemo
+            ? 'Verejná ukážka ukladá zmeny iba v tomto prehliadači.'
+            : 'Zmeny sa ukladajú v prehliadači. Po prihlásení si môžeš vytvoriť zálohu na Google Disku.'}</p>
         </div>
       </footer>
 
@@ -306,20 +308,21 @@ export default function App() {
         onAddUnits={handleAddUnits}
       />
 
-      <GoogleDriveModal
-        isOpen={driveModalOpen}
-        user={driveUser}
-        hasToken={hasDriveToken}
-        packs={packs}
-        units={units}
-        teacherMessages={teacherMessages}
-        onClose={() => setDriveModalOpen(false)}
-        onAuthUpdated={({ user, hasToken }) => {
-          setDriveUser(user);
-          setHasDriveToken(hasToken);
-        }}
-        onRestoreData={handleRestoreFromDrive}
-      />
+      {GoogleDriveModal && (
+        <Suspense fallback={null}>
+          <GoogleDriveModal
+            isOpen={driveModalOpen}
+            user={driveUser}
+            hasToken={hasDriveToken}
+            packs={packs}
+            units={units}
+            teacherMessages={teacherMessages}
+            onClose={() => setDriveModalOpen(false)}
+            onAuthUpdated={setDriveAuth}
+            onRestoreData={handleRestoreFromDrive}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

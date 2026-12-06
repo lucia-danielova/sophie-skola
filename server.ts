@@ -98,7 +98,7 @@ const edupageUnitsSchema = {
           subjectCode: {
             type: Type.STRING,
             description:
-              'Kód predmetu zo Sophiinho rozvrhu 8.C: MAT, SJL, ANJ, FYZ, CHE, BIO, DEJ, GEG, OBN, INF, ETV, VUM, VYV, HUV, THD, TSV.',
+              'Kód predmetu z rozvrhu: MAT, SJL, ANJ, FYZ, CHE, BIO, DEJ, GEG, OBN, INF, ETV, VUM, VYV, HUV, THD, TSV.',
           },
           title: {
             type: Type.STRING,
@@ -106,7 +106,7 @@ const edupageUnitsSchema = {
           },
           summary: {
             type: Type.STRING,
-            description: 'Krátke, zrozumiteľné 1–2 vetové zhrnutie celku pre Sophiu.',
+            description: 'Krátke, zrozumiteľné zhrnutie celku v jednej alebo dvoch vetách.',
           },
           lessons: {
             type: Type.ARRAY,
@@ -131,7 +131,7 @@ const studyPackSchema = {
     subjectCode: {
       type: Type.STRING,
       description:
-        'Kód predmetu zo Sophiinho rozvrhu 8.C: MAT, SJL, ANJ, FYZ, CHE, BIO, DEJ, GEG, OBN, INF, ETV, VUM, VYV, HUV, THD, TSV.',
+        'Kód predmetu z rozvrhu: MAT, SJL, ANJ, FYZ, CHE, BIO, DEJ, GEG, OBN, INF, ETV, VUM, VYV, HUV, THD, TSV.',
     },
     summary: {
       type: Type.STRING,
@@ -188,7 +188,7 @@ const studyPackSchema = {
           realLifeAnalogy: {
             type: Type.STRING,
             description:
-              'Konkrétna vizuálna predstava z bežného života (napr. peniaze, schody, dieliky pizze, fľaša vody), aby si to Sophia ľahko predstavila.',
+              'Konkrétna vizuálna predstava z bežného života (napr. peniaze, schody, dieliky pizze, fľaša vody).',
           },
           memoryTip: {
             type: Type.STRING,
@@ -277,7 +277,7 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  // 1. Parse pasted EduPage curriculum into structured thematic units for Sophia (8.C)
+  // 1. Parse pasted EduPage curriculum into structured thematic units
   app.post('/api/edupage/parse-units', async (req, res) => {
     try {
       const body = req.body as {
@@ -293,7 +293,7 @@ async function startServer() {
 
       const subjectHint = body.subjectCode?.trim()
         ? `Predvolený predmet zadaný rodičom: ${body.subjectCode.trim()}. Ak text obsahuje hodiny z viacerých predmetov, priraď každému celku správny kód predmetu.`
-        : 'Rozpoznaj správny kód predmetu pre každý celok zo Sophiinho rozvrhu 8.C (MAT, SJL, ANJ, FYZ, CHE, BIO, DEJ, GEG, OBN, INF...).';
+        : 'Rozpoznaj správny kód predmetu pre každý celok z rozvrhu (MAT, SJL, ANJ, FYZ, CHE, BIO, DEJ, GEG, OBN, INF...).';
 
       const ai = getGeminiClient();
       const response = await withRetry(() =>
@@ -302,7 +302,7 @@ async function startServer() {
           contents: `${subjectHint}\n\n=== SKOPÍROVANÉ UČIVO Z EDUPAGE ===\n${edupageText.slice(0, 45000)}`,
           config: {
             systemInstruction:
-              'Si slovenská pedagogická asistentka pre 14-ročnú Sophiu (8.C), ktorá má dyskalkúliu. ' +
+              'Si slovenská pedagogická asistentka pre ôsmy ročník základnej školy. ' +
               'Zoskup skopírované hodiny a témy z EduPage do logických, prehľadných tematických celkov. ' +
               'PRÍSNE PRAVIDLO: Použi iba témy, ktoré sú reálne v skopírovanom texte z EduPage — nič si nevymýšľaj ani nepridávaj cudzie kapitoly. ' +
               'Píš jasnou, povzbudivou slovenčinou s bezchybnou diakritikou.',
@@ -355,25 +355,25 @@ async function startServer() {
       > = [];
 
       const instructionLines = [
-        'Analyzuj priložené fotky zo zošita alebo poznámky pre Sophiu (14 rokov, 8.C), ktorá má dyskalkúliu.',
+        'Analyzuj priložené fotky zo zošita alebo poznámky pre ôsmy ročník základnej školy.',
         'PRÍSNE PRAVIDLO 1 (Vernost prílohám): Použi VÝHRADNE fakty, definície, príklady, vzorce, letopočty a pojmy, ktoré sú na fotkách/v texte. Nič si nedomýšľaj navyše.',
         'PRÍSNE PRAVIDLO 2 (Podpora pre dyskalkúliu):',
         '- Pri všetkých číslach, vzorcoch, príkladoch, prevodoch jednotiek a letopočtoch rozdeľ vysvetlenie do krátkych mikrokrokov (stepByStep: 1 krok = 1 jednoduchá operácia).',
         '- Každý abstraktný pojem alebo vzorec prelož do bežnej slovenčiny a pridaj konkrétnu predstavu z reálneho života (realLifeAnalogy).',
         '- Upozorni na bežné chytáky (watchOut: napr. zámena znamienka +/-, jednotky, poradie operácií).',
-        '- Priprav realistický 4-krokový plán učenia na doma (homePlan), kde každý krok trvá len 4–8 minút, aby sa to Sophia naozaj naučila bez zahltenia a stresu.',
+        '- Priprav realistický 4-krokový plán učenia na doma (homePlan), kde každý krok trvá len 4–8 minút, bez zahltenia a stresu.',
       ];
       if (body.title?.trim()) {
         instructionLines.push(`Preferovaný názov dnešného učiva: ${body.title.trim()}`);
       }
       if (body.subjectCode?.trim()) {
-        instructionLines.push(`Predmet zo Sophiinho rozvrhu: ${body.subjectCode.trim()}`);
+        instructionLines.push(`Predmet z rozvrhu: ${body.subjectCode.trim()}`);
       }
       if (body.unitTitle?.trim()) {
         instructionLines.push(`Patrí do tematického celku z EduPage: ${body.unitTitle.trim()}`);
       }
       if (body.focusNote?.trim()) {
-        instructionLines.push(`Poznámka od mamy / Sophie: ${body.focusNote.trim()}`);
+        instructionLines.push(`Poznámka k učivu: ${body.focusNote.trim()}`);
       }
       parts.push({ text: instructionLines.join('\n') });
 
@@ -406,7 +406,7 @@ async function startServer() {
           contents: { parts },
           config: {
             systemInstruction:
-              'Si trpezlivá a empatická slovenská špeciálna pedagogička a lektorka pre 14-ročnú Sophiu (8.C), ktorá má dyskalkúliu. ' +
+              'Si trpezlivá a empatická slovenská špeciálna pedagogička a lektorka pre ôsmy ročník. ' +
               'Z fotiek zo zošita tvoríš presný učebný plán na doma, zrozumiteľné poznámky s mikrokrokmi, kartičky, testy a doplňovačky. ' +
               'Nikdy nevymýšľaj učivo mimo priložených fotiek a textu. Píš priateľsky, jasne a povzbudivo po slovensky.',
             responseMimeType: 'application/json',
@@ -431,7 +431,7 @@ async function startServer() {
     }
   });
 
-  // 3. Dyscalculia-aware, strictly notebook-grounded Slovak tutor for Sophia
+  // 3. Dyscalculia-aware, strictly notebook-grounded Slovak tutor
   app.post('/api/tutor/chat', async (req, res) => {
     try {
       const body = req.body as {
@@ -460,7 +460,7 @@ async function startServer() {
 
       const historyText = (body.history ?? [])
         .slice(-8)
-        .map((m) => `${m.role === 'user' ? 'Sophia' : 'Doučovateľka'}: ${m.content}`)
+        .map((m) => `${m.role === 'user' ? 'Študent' : 'Doučovateľka'}: ${m.content}`)
         .join('\n');
 
       const prompt = [
@@ -474,7 +474,7 @@ async function startServer() {
         pointsText || 'Nie sú uvedené.',
         '',
         historyText ? `=== DOTERAJŠÍ ROZHOVOR ===\n${historyText}\n` : '',
-        `NOVÁ SPRÁVA OD SOPHIE: ${userMessage}`,
+        `NOVÁ OTÁZKA: ${userMessage}`,
       ].join('\n');
 
       const ai = getGeminiClient();
@@ -484,10 +484,10 @@ async function startServer() {
           contents: prompt,
           config: {
             systemInstruction:
-              'Si láskavá, trpezlivá slovenská doučovateľka pre 14-ročnú Sophiu (8.C), ktorá má dyskalkúliu. ' +
-              'Oslovuj ju občas priateľsky menom Sophia, tykaj jej a nikdy ju nestresuj ani nehodnoť prísne. ' +
+              'Si láskavá, trpezlivá slovenská doučovateľka pre ôsmy ročník. ' +
+              'Používaj priateľské tykanie, bez stresu a prísneho hodnotenia. ' +
               'PRI DYSKALKÚLII: Vždy vysvetľuj po 1 malom očíslovanom kroku, nepoužívaj dlhé steny textu ani zložité vzorce bez slovného vysvetlenia, a pri číslach použi konkrétnu predstavu z bežného života. ' +
-              'ZÁKLADNÉ PRAVIDLO: Odpovedaj VÝHRADNE podľa sekcie ZDROJOVÉ PRÍLOHY ZO ZOŠITA. Ak sa opýta na niečo mimo príloh, milo povedz: „Sophia, toto vo tvojom zošite nemáš, takže sa tým teraz nemusíš trápiť.“ ' +
+              'ZÁKLADNÉ PRAVIDLO: Odpovedaj VÝHRADNE podľa sekcie ZDROJOVÉ PRÍLOHY ZO ZOŠITA. Ak otázka presahuje prílohy, milo povedz: „Toto vo svojom zošite nemáš, takže sa tým teraz nemusíš trápiť.“ ' +
               'Keď chce skúšať, polož vždy iba 1 jasnú otázku a pochváľ každú snahu.',
             thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           },
@@ -506,7 +506,7 @@ async function startServer() {
     }
   });
 
-  // 4. Personal AI Teacher for Sophia (8.C, dyscalculia-friendly) grounded in her EduPage units, notebooks & optional exercise photo
+  // 4. AI teacher grounded in the selected units, notebooks and optional exercise photo
   app.post('/api/teacher/chat', async (req, res) => {
     try {
       const body = req.body as {
@@ -548,7 +548,7 @@ async function startServer() {
         explain:
           'REŽIM VYSVETLENIA: Vysvetli látku úplne pokojne a jasne po malých očíslovaných krokoch (1 krok = 1 myšlienka alebo 1 malá operácia). Pridaj konkrétnu predstavu z bežného života.',
         practice:
-          'REŽIM PRECVIČOVANIA: Daj Sophii vždy iba JEDEN malý, zvládnuteľný príklad s jednoduchými číslami a počkaj na jej odpoveď. Keď odpovie, pochváľ jej snahu a jemne ju naveď k ďalšiemu kroku.',
+          'REŽIM PRECVIČOVANIA: Daj vždy iba JEDEN malý, zvládnuteľný príklad s jednoduchými číslami a počkaj na odpoveď. Potom pochváľ snahu a naznač ďalší krok.',
         homework:
           'REŽIM POMOCI S ÚLOHOU: Nevypíš jej len hotový výsledok bez vysvetlenia. Rozdeľ úlohu na mikrokroky, ukáž prvý krok a nechaj ju skúsiť ďalší, aby sa to naozaj naučila.',
         quiz:
@@ -556,7 +556,7 @@ async function startServer() {
       };
 
       const contextBlocks: string[] = [
-        `ŽIAČKA: Sophia Danielová, 14 rokov, 8.C (ZŠ Dudova 2, Bratislava), má dyskalkúliu.`,
+        'ÚROVEŇ: 8. ročník základnej školy.',
         `VYBRANÝ PREDMET: ${body.subjectName ?? 'Matematika'} (${body.subjectCode ?? 'MAT'})`,
         modeInstructions[body.teachingMode ?? 'explain'] ?? modeInstructions.explain,
       ];
@@ -574,13 +574,13 @@ async function startServer() {
           .map((s) => `[${s.label}] ${s.excerpt}`)
           .join('\n');
         contextBlocks.push(
-          `\n=== POZNÁMKY ZO SOPHIINHO ZOŠITA (${body.linkedPack.title}) ===\n${sectionsPreview || body.linkedPack.summary}`,
+          `\n=== POZNÁMKY ZO ZOŠITA (${body.linkedPack.title}) ===\n${sectionsPreview || body.linkedPack.summary}`,
         );
       }
 
       const historyText = (body.history ?? [])
         .slice(-10)
-        .map((m) => `${m.role === 'user' ? 'Sophia' : 'Učiteľ'}: ${m.content}`)
+        .map((m) => `${m.role === 'user' ? 'Študent' : 'Učiteľ'}: ${m.content}`)
         .join('\n');
 
       if (historyText) {
@@ -588,7 +588,7 @@ async function startServer() {
       }
 
       contextBlocks.push(
-        `\nNOVÁ SPRÁVA OD SOPHIE: ${userMessage || 'Pozri prosím na priloženú fotku príkladu a pomôž mi s ňou krok za krokom.'}`,
+        `\nNOVÁ OTÁZKA: ${userMessage || 'Pozri prosím na priloženú fotku príkladu a pomôž mi s ňou krok za krokom.'}`,
       );
 
       const parts: Array<
@@ -597,7 +597,7 @@ async function startServer() {
 
       if (hasImage && body.imageAttachment) {
         parts.push({
-          text: `--- Priložená fotka od Sophie (${body.imageAttachment.name}) ---`,
+          text: `--- Priložená fotka (${body.imageAttachment.name}) ---`,
         });
         parts.push({
           inlineData: {
@@ -614,13 +614,13 @@ async function startServer() {
           contents: { parts },
           config: {
             systemInstruction:
-              'Si láskavý, trpezlivý slovenský učiteľ a osobný doučovateľ pre 14-ročnú Sophiu (8.C), ktorá má dyskalkúliu. ' +
-              'Komunikuj výhradne prirodzenou, povzbudivou slovenčinou s bezchybnou diakritikou. Tykaj jej a občas ju milo oslov Sophia. ' +
+              'Si láskavý, trpezlivý slovenský učiteľ a osobný doučovateľ pre ôsmy ročník. ' +
+              'Komunikuj výhradne prirodzenou, povzbudivou slovenčinou s bezchybnou diakritikou. Používaj tykanie. ' +
               'ZLATÉ PRAVIDLÁ PRE DYSKALKÚLIU:\n' +
               '1. Píš stručne a prehľadne — žiadne dlhé bloky textu. Každý výpočet rozdeľ na očíslované kroky (Krok 1, Krok 2...), pričom v 1 kroku je iba 1 jednoduchá operácia.\n' +
               '2. Každý znak, znamienko alebo premennú prelož do slov (napr. „3x znamená tri rovnaké balíčky x“, „mínus pred zátvorkou otočí znamienka vnútri“).\n' +
               '3. Používaj konkrétne vizuálne prirovnania z bežného života (peniaze, teplota na teplomere, schody, dieliky pizze).\n' +
-              '4. Nikdy Sophiu nestresuj, nevyčítaj chyby a vždy pochváľ pokus aj správny medzikrok.\n' +
+              '4. Nevytváraj stres, nevyčítaj chyby a vždy pochváľ pokus aj správny medzikrok.\n' +
               '5. Drž sa presne úrovne 8. ročníka ZŠ na Slovensku a prednostne nadväzuj na jej vybraný tematický celok z EduPage alebo priložené poznámky zo zošita.',
             thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           },
@@ -659,7 +659,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Študovňa (Sophia 8.C) server running on http://0.0.0.0:${PORT}`);
+    console.log(`Študovňa server running on http://0.0.0.0:${PORT}`);
   });
 }
 
