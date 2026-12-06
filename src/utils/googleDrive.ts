@@ -15,7 +15,7 @@ export const DRIVE_BACKUP_FILENAME = 'Studovna-zaloha.json';
 
 function getDriveAuth() {
   if (isPagesDemo) throw new Error('V ukážke nie je Google Disk pripojený.');
-  return getAuth(getApps()[0] ?? initializeApp(firebaseConfig));
+  return getAuth(getApps().find(app => app.name === '[DEFAULT]') ?? initializeApp(firebaseConfig));
 }
 
 let isSigningIn = false;

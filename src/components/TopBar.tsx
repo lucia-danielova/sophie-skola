@@ -50,6 +50,12 @@ export function TopBar({
     },
   ];
 
+  const profileEnabled = import.meta.env.VITE_PRIVATE_PROFILE_ENABLED === 'true';
+  const inProfile = profileEnabled && !isInWorkspace && activeSection === 'profile';
+  if (profileEnabled) {
+    navItems.push({ label: 'Súkromný profil', isActive: inProfile, onClick: () => onNavigateSection('profile') });
+  }
+
   const isConnected = Boolean(driveUser && hasDriveToken);
 
   return (
@@ -86,7 +92,7 @@ export function TopBar({
         {/* Zone 2: 4 clean single-line text navigation links */}
         <nav
           aria-label="Hlavná navigácia"
-          className="hidden md:flex items-center gap-7 text-sm font-semibold"
+          className={`hidden ${profileEnabled ? 'xl:flex' : 'md:flex'} items-center gap-7 text-sm font-semibold`}
         >
           {navItems.map((item) => (
             <button
@@ -106,7 +112,9 @@ export function TopBar({
         </nav>
 
         {/* Zone 3: Google Drive memory + Primary CTA */}
-        {isPagesDemo ? (
+        {inProfile ? (
+          <span className="text-xs sm:text-sm font-semibold">Súkromná časť</span>
+        ) : isPagesDemo ? (
           <span className="text-xs sm:text-sm font-semibold">Verejná ukážka</span>
         ) : <div className="flex items-center gap-2.5 shrink-0">
           <button
@@ -136,7 +144,7 @@ export function TopBar({
       {/* Compact mobile navigation row */}
       <nav
         aria-label="Mobilná navigácia"
-        className="flex md:hidden items-center gap-5 px-4 pb-3 overflow-x-auto text-sm font-semibold border-t border-[#433D36] pt-2"
+        className={`flex ${profileEnabled ? 'xl:hidden flex-wrap gap-x-5 gap-y-1' : 'md:hidden gap-5 overflow-x-auto'} items-center px-4 pb-3 text-sm font-semibold border-t border-[#433D36] pt-2`}
       >
         {navItems.map((item) => (
           <button

@@ -35,6 +35,17 @@ const GoogleDriveModal = import.meta.env.MODE === 'pages' ? null : lazy(async ()
   default: (await import('./components/GoogleDriveModal')).GoogleDriveModal,
 }));
 
+const PrivateProfileView = import.meta.env.VITE_PRIVATE_PROFILE_ENABLED === 'true'
+  ? lazy(() => import('./components/PrivateProfileView').catch(() => ({
+      default: () => (
+        <main className="max-w-3xl mx-auto px-4 py-8">
+          <h1 tabIndex={-1} ref={(node) => node?.focus()} className="text-3xl font-bold">Súkromný profil</h1>
+          <p role="alert">Profil sa nepodarilo načítať. Skontroluj pripojenie a obnov stránku.</p>
+        </main>
+      ),
+    })))
+  : null;
+
 export default function App() {
   const [packs, setPacks] = useState<StudyPack[]>(() => loadStudyPacks());
   const [units, setUnits] = useState<ThematicUnit[]>(() => loadThematicUnits());
@@ -230,6 +241,10 @@ export default function App() {
             onAppendTutorMessages={handleAppendTutorMessages}
             onClearTutorHistory={handleClearTutorHistory}
           />
+        ) : PrivateProfileView && activeSection === 'profile' ? (
+          <Suspense fallback={<main className="max-w-3xl mx-auto px-4 py-8"><p role="status">Načítava sa súkromný profil…</p></main>}>
+            <PrivateProfileView />
+          </Suspense>
         ) : activeSection === 'cheatsheets' ? (
           <CheatSheetsView onAskTeacher={(sub) => handleOpenTeacher(sub)} />
         ) : activeSection === 'teacher' ? (
@@ -286,7 +301,9 @@ export default function App() {
           <p className="font-semibold text-[#F8F5EC]">
             Študovňa — učenie po malých krokoch.
           </p>
-          <p>{isPagesDemo
+          <p>{PrivateProfileView && activeSection === 'profile'
+            ? 'Súkromný profil nie je súčasťou ukážky ani zálohy na Google Disku.'
+            : isPagesDemo
             ? 'Verejná ukážka ukladá zmeny iba v tomto prehliadači.'
             : 'Zmeny sa ukladajú v prehliadači. Po prihlásení si môžeš vytvoriť zálohu na Google Disku.'}</p>
         </div>

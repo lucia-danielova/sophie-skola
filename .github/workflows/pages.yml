@@ -23,8 +23,10 @@ jobs:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun run lint
-      - run: bun test src/utils/studyEngine.test.ts
+      - run: bun test src/utils
       - run: bun run build:pages
+        env:
+          VITE_PRIVATE_PROFILE_ENABLED: ${{ vars.STUDOVNA_PRIVATE_PROFILE_ENABLED }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
