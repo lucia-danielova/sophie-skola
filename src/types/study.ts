@@ -25,7 +25,7 @@ export interface SubjectInfo {
 }
 
 export type StudyMode = 'plan' | 'notes' | 'flashcards' | 'quiz' | 'tutor';
-export type AppSection = 'today' | 'units' | 'packs' | 'cheatsheets' | 'teacher';
+export type AppSection = 'today' | 'units' | 'packs' | 'cheatsheets' | 'teacher' | 'profile';
 export type TeacherMode = 'explain' | 'practice' | 'homework' | 'quiz';
 
 export type FlashcardConfidence = 'new' | 'hard' | 'learning' | 'mastered';

@@ -3,3 +3,7 @@ dist/
 .env
 .env.*
 !.env.example
+studovna-private-profile.json
+.impeccable/hook.cache.json
+firebase-debug.log
+firestore-debug.log
