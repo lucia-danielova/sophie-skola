@@ -12,14 +12,14 @@ v Supabase za prihlásením; v repozitári nie sú žiadne heslá, fotky ani API
 | Krok | Obsah | Stav |
 |---|---|---|
 | 1 | Štruktúra projektu, databáza s RLS, PWA, nasadenie | hotovo |
-| 2 | Minecraft dizajn, HUD, prihlasovanie a roly | čaká |
+| 2 | Minecraft dizajn, HUD, prihlasovanie a roly | čiastočne (prihlásenie a súkromný profil hotové) |
 | 3 | Gemini služba a EduPage importér | čaká |
 | 4 | Mapa predmetov, levely, digitálny zošit | čaká |
 | 5 | AI učiteľ (Sokratovský chat) | čaká |
 | 6 | Mini-hry, Boss Fight, Villager Obchod | čaká |
 
-Po Kroku 1 aplikácia zobrazí obrazovku **Kontrola inštalácie**, ktorá overí nastavenie
-Supabase, spojenie s databázou, zabezpečené pripojenie a offline režim.
+Po Kroku 1 aplikácia zobrazí obrazovku **Kontrola inštalácie**. Po nastavení Supabase
+sa možno prihlásiť rodičovským alebo študentským účtom a otvoriť súkromný školský profil.
 
 ## Štruktúra projektu
 
@@ -36,6 +36,7 @@ Supabase, spojenie s databázou, zabezpečené pripojenie a offline režim.
 ├── src/
 │   ├── config/env.js             Kontrola verejnej konfigurácie Supabase (odmietne tajné kľúče)
 │   ├── lib/supabaseClient.js     Supabase klient a kontrola spojenia
+│   ├── lib/privateProfileVault.js Šifrovanie a dešifrovanie súkromného profilu
 │   ├── pwa/registerServiceWorker.js
 │   ├── styles/base.css
 │   └── main.js                   Obrazovka kontroly inštalácie
@@ -73,6 +74,14 @@ odmietne a nasadenie sa zastaví, ak by sa v builde objavil.
 
 - Každá tabuľka má zapnuté Row Level Security. Neprihlásený návštevník nevidí nič.
 - Dáta vidí iba prihlásený účet, ktorý má profil v tabuľke `profiles`.
+- Tabuľka `private_profiles` obsahuje iba šifrovaný obal školských údajov. Rodič/admin ho
+  môže vytvoriť alebo nahradiť; študentský účet môže čítať iba svoj profil.
+- Prehliadač šifruje importovaný JSON pomocou AES-GCM-256 a kľúč odvodí z hesla profilu
+  cez PBKDF2-SHA-256 (600 000 iterácií). Heslo profilu je odlišné od prihlasovacieho
+  hesla a Supabase ho nedostane. Oba účty potrebujú rovnaké heslo profilu na odomknutie.
+- Heslo profilu sa nedá obnoviť. Ak sa zabudne, rodič/admin môže nahradiť obsah novým
+  importom, no pôvodné zašifrované údaje sa už nedajú prečítať. Uchovaj si zdrojový súbor
+  a heslo bezpečne. Importovaný JSON môže mať najviac 2 MiB.
 - Školské dáta (predmety, rozvrh, levely, známky, odmeny) mení iba rodič.
 - Hráč si nemôže priamym zápisom meniť XP, Emeraldy, srdiečka ani stav levelov.
   Výsledky hier zapisuje iba server; skóre odoslané z prehliadača sa neprijíma.
@@ -118,7 +127,8 @@ npm run dev
 ```
 
 Na zobrazenej adrese sa otvorí Kontrola inštalácie. Pri správnom nastavení sú všetky
-štyri kontroly zelené (offline režim je v režime vývoja zámerne vypnutý).
+štyri kontroly zelené (offline režim je v režime vývoja zámerne vypnutý). Prihlásenie
+vyžaduje vytvorené účty a nasadenú schému Supabase.
 
 ## Testy
 
