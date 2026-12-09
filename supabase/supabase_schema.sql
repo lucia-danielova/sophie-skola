@@ -71,9 +71,26 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+-- Školské osobné údaje sú šifrované v prehliadači ešte pred uložením.
+-- Rodič spravuje jediný profil žiačky; žiačka ho môže čítať, nie prepísať.
+create table if not exists public.private_profiles (
+  student_id uuid primary key references public.profiles (id) on delete cascade,
+  version smallint not null default 1 check (version = 1),
+  kdf_iterations integer not null check (kdf_iterations = 600000),
+  salt text not null check (salt ~ '^[A-Za-z0-9_-]{22}$'),
+  iv text not null check (iv ~ '^[A-Za-z0-9_-]{16}$'),
+  ciphertext text not null check (char_length(ciphertext) between 24 and 5600000),
+  updated_at timestamptz not null default now()
+);
+
 drop trigger if exists profiles_set_updated_at on public.profiles;
 create trigger profiles_set_updated_at
   before update on public.profiles
+  for each row execute function app_private.set_updated_at();
+
+drop trigger if exists private_profiles_set_updated_at on public.private_profiles;
+create trigger private_profiles_set_updated_at
+  before update on public.private_profiles
   for each row execute function app_private.set_updated_at();
 
 -- Pomocné funkcie pre RLS. SECURITY DEFINER obchádza RLS na profiles,
@@ -326,6 +343,7 @@ revoke all on table app_private.app_secrets from public, anon, authenticated;
 -- 13. Row Level Security a oprávnenia tabuliek
 -- ---------------------------------------------------------------------------
 alter table public.profiles enable row level security;
+alter table public.private_profiles enable row level security;
 alter table public.subjects enable row level security;
 alter table public.timetable enable row level security;
 alter table public.curriculum_levels enable row level security;
@@ -338,18 +356,19 @@ alter table public.game_sessions enable row level security;
 alter table public.app_settings enable row level security;
 
 revoke all on table
-  public.profiles, public.subjects, public.timetable, public.curriculum_levels,
+  public.profiles, public.private_profiles, public.subjects, public.timetable, public.curriculum_levels,
   public.grades, public.notebook_scans, public.chat_messages, public.shop_rewards,
   public.reward_redemptions, public.game_sessions, public.app_settings
 from anon, authenticated;
 
 grant all on table
-  public.profiles, public.subjects, public.timetable, public.curriculum_levels,
+  public.profiles, public.private_profiles, public.subjects, public.timetable, public.curriculum_levels,
   public.grades, public.notebook_scans, public.chat_messages, public.shop_rewards,
   public.reward_redemptions, public.game_sessions, public.app_settings
 to service_role;
 
 grant select, update on table public.profiles to authenticated;
+grant select, insert, update, delete on table public.private_profiles to authenticated;
 grant select, insert, update, delete on table public.subjects to authenticated;
 grant select, insert, update, delete on table public.timetable to authenticated;
 grant select, insert, update, delete on table public.curriculum_levels to authenticated;
@@ -372,6 +391,34 @@ create policy profiles_update_admin on public.profiles
   for update to authenticated
   using ((select app_private.is_admin()))
   with check ((select app_private.is_admin()));
+
+-- Encryptedný profil zdieľajú študentský účet a rodičovský admin.
+drop policy if exists private_profiles_select on public.private_profiles;
+create policy private_profiles_select on public.private_profiles
+  for select to authenticated
+  using (student_id = (select auth.uid()) or (select app_private.is_admin()));
+
+drop policy if exists private_profiles_insert_admin on public.private_profiles;
+create policy private_profiles_insert_admin on public.private_profiles
+  for insert to authenticated
+  with check (
+    (select app_private.is_admin())
+    and exists (select 1 from public.profiles p where p.id = student_id and p.role = 'student')
+  );
+
+drop policy if exists private_profiles_update_admin on public.private_profiles;
+create policy private_profiles_update_admin on public.private_profiles
+  for update to authenticated
+  using ((select app_private.is_admin()))
+  with check (
+    (select app_private.is_admin())
+    and exists (select 1 from public.profiles p where p.id = student_id and p.role = 'student')
+  );
+
+drop policy if exists private_profiles_delete_admin on public.private_profiles;
+create policy private_profiles_delete_admin on public.private_profiles
+  for delete to authenticated
+  using ((select app_private.is_admin()));
 
 -- Školské dáta: čítajú všetci členovia, zapisuje iba admin.
 drop policy if exists subjects_select on public.subjects;

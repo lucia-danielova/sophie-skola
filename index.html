@@ -23,8 +23,8 @@
         </div>
 
         <p class="boot__intro">
-          Táto dočasná obrazovka overí, či je aplikácia správne prepojená so Supabase.
-          Prihlasovanie pribudne v ďalšom kroku.
+          Skontroluj pripojenie a potom sa prihlás. Rodič môže importovať školské údaje;
+          aplikácia ich zašifruje ešte pred odoslaním do Supabase.
         </p>
 
         <noscript>
@@ -72,6 +72,203 @@
         <p id="boot-status" class="boot__status" role="status"></p>
 
         <button type="button" id="retry-checks" class="mc-button" hidden>Skontrolovať znova</button>
+
+        <section id="account-section" class="account" aria-labelledby="account-title" hidden>
+          <h2 id="account-title" class="boot__section-title">Prihlásenie a súkromný profil</h2>
+          <p>
+            Rodičovský účet spravuje profil žiačky. Školské údaje sa šifrujú v tomto prehliadači
+            ešte pred uložením do Supabase.
+          </p>
+          <p id="account-status" class="account__status" role="status" aria-live="polite"></p>
+          <p id="account-blocked" class="account__notice" hidden></p>
+
+          <div id="login-panel" hidden>
+            <form id="login-form" class="account__form">
+              <div class="account__field">
+                <label for="login-email">E-mail účtu</label>
+                <input
+                  id="login-email"
+                  name="email"
+                  type="email"
+                  autocomplete="username"
+                  inputmode="email"
+                  required
+                  maxlength="254"
+                  aria-describedby="login-error"
+                />
+              </div>
+              <div class="account__field">
+                <label for="login-password">Prihlasovacie heslo</label>
+                <div class="account__password">
+                  <input
+                    id="login-password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                    aria-describedby="login-error"
+                  />
+                  <button type="button" class="account__reveal" data-reveal="login-password" aria-pressed="false">
+                    Zobraziť heslo
+                  </button>
+                </div>
+              </div>
+              <p id="login-error" class="account__error" role="alert" hidden></p>
+              <button type="submit" class="mc-button">Prihlásiť sa</button>
+            </form>
+            <p class="account__help">Účet vytvára iba rodič v Supabase. Verejná registrácia nie je dostupná.</p>
+          </div>
+
+          <div id="signed-in-panel" hidden>
+            <div class="account__toolbar">
+              <p id="account-identity" class="account__identity"></p>
+              <button type="button" id="sign-out" class="mc-button">Odhlásiť sa</button>
+            </div>
+
+            <div id="student-picker" class="account__field" hidden>
+              <label for="student-select">Študentský profil</label>
+              <select id="student-select"></select>
+            </div>
+            <p id="student-empty" class="account__notice" hidden></p>
+
+            <div id="private-profile-panel" class="account__profile" aria-busy="false" hidden>
+              <h3 id="private-profile-title" class="account__heading" tabindex="-1">Súkromný profil</h3>
+              <p id="private-profile-help" class="account__help"></p>
+
+              <form id="unlock-form" class="account__form" hidden>
+                <div class="account__field">
+                  <label for="unlock-password">Heslo profilu</label>
+                  <div class="account__password">
+                    <input
+                      id="unlock-password"
+                      name="profile-password"
+                      type="password"
+                      autocomplete="current-password"
+                      required
+                      minlength="12"
+                      maxlength="256"
+                      aria-describedby="unlock-hint unlock-error"
+                    />
+                    <button type="button" class="account__reveal" data-reveal="unlock-password" aria-pressed="false">
+                      Zobraziť heslo
+                    </button>
+                  </div>
+                  <p id="unlock-hint" class="account__help">Toto heslo je samostatné od hesla účtu a musí byť rovnaké na oboch účtoch.</p>
+                </div>
+                <p id="unlock-error" class="account__error" role="alert" hidden></p>
+                <button type="submit" class="mc-button">Odomknúť profil</button>
+              </form>
+
+              <p id="student-profile-missing" class="account__notice" hidden></p>
+
+              <form id="create-profile-form" class="account__form" hidden>
+                <h4 class="account__subheading">Importovať školské údaje</h4>
+                <p class="account__help">
+                  Vyber JSON súbor zo svojho zariadenia. Údaje sa pred uložením zašifrujú;
+                  študentský účet potrebuje rovnaké heslo profilu.
+                </p>
+                <div class="account__field">
+                  <label for="profile-file">Súbor profilu (JSON)</label>
+                  <input id="profile-file" name="profile-file" type="file" accept=".json,application/json" required aria-describedby="create-error" />
+                </div>
+                <div class="account__field">
+                  <label for="create-password">Nové heslo profilu</label>
+                  <div class="account__password">
+                    <input
+                      id="create-password"
+                      name="profile-password"
+                      type="password"
+                      autocomplete="new-password"
+                      required
+                      minlength="12"
+                      maxlength="256"
+                      aria-describedby="create-password-hint create-error"
+                    />
+                    <button type="button" class="account__reveal" data-reveal="create-password" aria-pressed="false">
+                      Zobraziť heslo
+                    </button>
+                  </div>
+                  <p id="create-password-hint" class="account__help">Použi aspoň 12 znakov. Heslo si bezpečne ulož; bez neho sa šifrované údaje nedajú obnoviť.</p>
+                </div>
+                <div class="account__field">
+                  <label for="confirm-password">Zopakuj heslo profilu</label>
+                  <input
+                    id="confirm-password"
+                    name="confirm-password"
+                    type="password"
+                    autocomplete="new-password"
+                    required
+                    minlength="12"
+                    maxlength="256"
+                    aria-describedby="create-password-hint create-error"
+                  />
+                </div>
+                <p id="create-error" class="account__error" role="alert" hidden></p>
+                <button type="submit" class="mc-button">Zašifrovať a uložiť profil</button>
+              </form>
+
+              <div id="replace-controls" class="account__replace" hidden>
+                <p class="account__help">Nový import nahradí aktuálne údaje profilu.</p>
+                <button type="button" id="start-replace" class="mc-button">Nahradiť profil</button>
+              </div>
+
+              <form id="replace-profile-form" class="account__form" hidden>
+                <h4 class="account__subheading">Nahradiť školské údaje</h4>
+                <div class="account__field">
+                  <label for="replacement-file">Nový súbor profilu (JSON)</label>
+                  <input id="replacement-file" name="profile-file" type="file" accept=".json,application/json" required aria-describedby="replacement-error" />
+                </div>
+                <div class="account__field">
+                  <label for="replacement-password">Nové heslo profilu</label>
+                  <div class="account__password">
+                    <input
+                      id="replacement-password"
+                      name="profile-password"
+                      type="password"
+                      autocomplete="new-password"
+                      required
+                      minlength="12"
+                      maxlength="256"
+                      aria-describedby="replacement-password-hint replacement-error"
+                    />
+                    <button type="button" class="account__reveal" data-reveal="replacement-password" aria-pressed="false">
+                      Zobraziť heslo
+                    </button>
+                  </div>
+                  <p id="replacement-password-hint" class="account__help">Použi aspoň 12 znakov. Zdieľaj ho so študentským účtom.</p>
+                </div>
+                <div class="account__field">
+                  <label for="replacement-confirm-password">Zopakuj nové heslo profilu</label>
+                  <input
+                    id="replacement-confirm-password"
+                    name="confirm-password"
+                    type="password"
+                    autocomplete="new-password"
+                    required
+                    minlength="12"
+                    maxlength="256"
+                    aria-describedby="replacement-password-hint replacement-error"
+                  />
+                </div>
+                <label class="account__confirm">
+                  <input id="replacement-confirm" type="checkbox" required />
+                  Rozumiem, že sa aktuálne údaje profilu nahradia.
+                </label>
+                <p id="replacement-error" class="account__error" role="alert" hidden></p>
+                <div class="account__actions">
+                  <button type="submit" class="mc-button">Zašifrovať a nahradiť</button>
+                  <button type="button" id="cancel-replace" class="mc-button">Zrušiť</button>
+                </div>
+              </form>
+
+              <div id="profile-content" class="profile-content" aria-busy="false" hidden>
+                <h4 id="profile-data-title" class="account__subheading" tabindex="-1">Školské údaje</h4>
+                <div id="profile-data" class="profile-data"></div>
+                <button type="button" id="lock-profile" class="mc-button">Zamknúť profil</button>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </main>
     <script type="module" src="/src/main.js"></script>

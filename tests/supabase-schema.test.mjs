@@ -130,7 +130,7 @@ after(async () => {
 
 describe('prístup bez profilu', () => {
   test('anon nemá prístup k žiadnej tabuľke', async () => {
-    for (const table of ['profiles', 'subjects', 'timetable', 'curriculum_levels', 'grades', 'notebook_scans', 'chat_messages', 'shop_rewards', 'reward_redemptions', 'game_sessions', 'app_settings']) {
+    for (const table of ['profiles', 'private_profiles', 'subjects', 'timetable', 'curriculum_levels', 'grades', 'notebook_scans', 'chat_messages', 'shop_rewards', 'reward_redemptions', 'game_sessions', 'app_settings']) {
       await assert.rejects(as(null, `select * from public.${table}`, [], 'anon'), /permission denied/, table);
     }
   });
@@ -171,6 +171,45 @@ describe('práva hráča', () => {
   test('hráč nevidí profil rodiča', async () => {
     const { rows } = await as(STUDENT, 'select id from public.profiles');
     assert.deepEqual(rows.map((row) => row.id), [STUDENT]);
+  });
+});
+
+describe('súkromný profil', () => {
+  test('rodič spravuje zašifrovaný profil a žiačka ho môže iba čítať', async () => {
+    const ciphertext = 'A'.repeat(24);
+    await as(
+      ADMIN,
+      `insert into public.private_profiles (student_id, version, kdf_iterations, salt, iv, ciphertext)
+       values ($1, 1, 600000, $2, $3, $4)`,
+      [STUDENT, 'A'.repeat(22), 'A'.repeat(16), ciphertext],
+    );
+
+    const studentRows = await as(STUDENT, 'select student_id, ciphertext from public.private_profiles');
+    assert.deepEqual(studentRows.rows, [{ student_id: STUDENT, ciphertext }]);
+    const adminRows = await as(ADMIN, 'select student_id from public.private_profiles');
+    assert.deepEqual(adminRows.rows, [{ student_id: STUDENT }]);
+    assert.equal((await as(STRANGER, 'select * from public.private_profiles')).rows.length, 0);
+
+    const studentUpdate = await as(STUDENT, 'update public.private_profiles set ciphertext = $1 where student_id = $2', ['B'.repeat(24), STUDENT]);
+    assert.equal(studentUpdate.affectedRows, 0);
+    const studentDelete = await as(STUDENT, 'delete from public.private_profiles where student_id = $1', [STUDENT]);
+    assert.equal(studentDelete.affectedRows, 0);
+
+    await as(ADMIN, 'update public.private_profiles set ciphertext = $1 where student_id = $2', ['B'.repeat(24), STUDENT]);
+    assert.equal((await as(STUDENT, 'select ciphertext from public.private_profiles')).rows[0].ciphertext, 'B'.repeat(24));
+  });
+
+  test('iba rodič môže vytvoriť profil a profil môže patriť iba študentskému účtu', async () => {
+    await assert.rejects(
+      as(STUDENT, `insert into public.private_profiles (student_id, salt, iv, ciphertext) values ($1, $2, $3, $4)`,
+        [STUDENT, 'A'.repeat(22), 'A'.repeat(16), 'A'.repeat(24)]),
+      /row-level security/,
+    );
+    await assert.rejects(
+      as(ADMIN, `insert into public.private_profiles (student_id, salt, iv, ciphertext) values ($1, $2, $3, $4)`,
+        [ADMIN, 'A'.repeat(22), 'A'.repeat(16), 'A'.repeat(24)]),
+      /row-level security/,
+    );
   });
 });
 
