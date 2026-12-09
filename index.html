@@ -2,28 +2,78 @@
 <html lang="sk">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Študovňa — Učenie presne z tvojich príloh</title>
-    <meta
-      name="description"
-      content="Osobný pomocník na učenie sa presne z tvojich školských príloh, poznámok, fotiek a pracovných listov."
-    />
-    <meta property="og:title" content="Študovňa — Učenie presne z tvojich príloh" />
-    <meta
-      property="og:description"
-      content="Osobný pomocník na učenie sa presne z tvojich školských príloh, poznámok, fotiek a pracovných listov."
-    />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="EduCraft – herný AI doučovateľ pre 8. ročník ZŠ." />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#1b1d1e" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <title>EduCraft – kontrola inštalácie</title>
   </head>
-  <body class="bg-[#F4F1E8] text-[#221F1C] antialiased selection:bg-[#D9F2C6] selection:text-[#1E3A10]">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body>
+    <main class="boot">
+      <div class="panel">
+        <div class="boot__header">
+          <img class="boot__logo" src="/icons/icon.svg" alt="" width="64" height="64" />
+          <h1 class="boot__title">EduCraft <span class="boot__subtitle">Kontrola inštalácie – Krok 1</span></h1>
+        </div>
+
+        <p class="boot__intro">
+          Táto dočasná obrazovka overí, či je aplikácia správne prepojená so Supabase.
+          Prihlasovanie pribudne v ďalšom kroku.
+        </p>
+
+        <noscript>
+          <p class="boot__noscript">EduCraft potrebuje zapnutý JavaScript. Zapni ho v nastaveniach prehliadača a stránku obnov.</p>
+        </noscript>
+
+        <section aria-labelledby="checks-title">
+          <h2 id="checks-title" class="boot__section-title">Výsledky kontroly</h2>
+          <ul class="checks" role="list">
+            <li class="check" data-check="config" data-state="queued">
+              <h3 class="check__name">Konfigurácia Supabase</h3>
+              <p class="check__state">
+                <span class="check__icon" aria-hidden="true"></span>
+                <span class="check__label">Čaká na overenie</span>
+              </p>
+              <div class="check__detail"></div>
+            </li>
+            <li class="check" data-check="connection" data-state="queued">
+              <h3 class="check__name">Spojenie s databázou</h3>
+              <p class="check__state">
+                <span class="check__icon" aria-hidden="true"></span>
+                <span class="check__label">Čaká na overenie</span>
+              </p>
+              <div class="check__detail"></div>
+            </li>
+            <li class="check" data-check="secure" data-state="queued">
+              <h3 class="check__name">Zabezpečené pripojenie (HTTPS)</h3>
+              <p class="check__state">
+                <span class="check__icon" aria-hidden="true"></span>
+                <span class="check__label">Čaká na overenie</span>
+              </p>
+              <div class="check__detail"></div>
+            </li>
+            <li class="check" data-check="offline" data-state="queued">
+              <h3 class="check__name">Offline režim (PWA)</h3>
+              <p class="check__state">
+                <span class="check__icon" aria-hidden="true"></span>
+                <span class="check__label">Čaká na overenie</span>
+              </p>
+              <div class="check__detail"></div>
+            </li>
+          </ul>
+        </section>
+
+        <p id="boot-status" class="boot__status" role="status"></p>
+
+        <button type="button" id="retry-checks" class="mc-button" hidden>Skontrolovať znova</button>
+      </div>
+    </main>
+    <script type="module" src="/src/main.js"></script>
   </body>
 </html>
