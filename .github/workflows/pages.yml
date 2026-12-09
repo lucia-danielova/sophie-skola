@@ -1,4 +1,4 @@
-name: Deploy Študovňa to Pages
+name: Nasadenie EduCraft na GitHub Pages
 
 on:
   push:
@@ -14,19 +14,35 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      BASE_PATH: /${{ github.event.repository.name }}/
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v7
         with:
-          bun-version: 1.4.5
-      - run: bun install --frozen-lockfile
-      - run: bun run lint
-      - run: bun test src/utils
-      - run: bun run build:pages
-        env:
-          VITE_PRIVATE_PROFILE_ENABLED: ${{ vars.STUDOVNA_PRIVATE_PROFILE_ENABLED }}
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Testy databázovej schémy a konfigurácie
+        run: npm test
+      - name: Kontrola GitHub Secrets
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Chýbajú GitHub Secrets VITE_SUPABASE_URL alebo VITE_SUPABASE_PUBLISHABLE_KEY (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          case "$VITE_SUPABASE_PUBLISHABLE_KEY" in
+            sb_publishable_*) ;;
+            *) echo "::error::VITE_SUPABASE_PUBLISHABLE_KEY musí byť verejný kľúč, ktorý začína na sb_publishable_."; exit 1 ;;
+          esac
+      - name: Build
+        run: npm run build -- --base="$BASE_PATH"
+      - name: Kontrola, či do buildu neunikol tajný kľúč
+        run: npm run check:secrets
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -41,6 +57,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Publish the built site
+      - name: Zverejnenie stránky
         id: deployment
         uses: actions/deploy-pages@v5
