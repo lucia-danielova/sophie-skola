@@ -9,6 +9,8 @@
 --   * Zápis školských dát (predmety, rozvrh, levely, známky, obchod) má iba admin.
 --   * XP, Emeraldy, srdiečka a odomykanie levelov sa menia iba cez RPC funkcie
 --     nižšie, nikdy priamym UPDATE z prehliadača hráča.
+--   * Výsledky hier zapisuje iba server (service_role) po overení odpovedí.
+--     Skóre zaslané prehliadačom nie je dôveryhodný výsledok.
 --   * Kľúč Gemini API je v neverejnej schéme app_private a prečíta ho iba
 --     Edge Function so service_role kľúčom.
 
@@ -586,9 +588,18 @@ $$;
 --   mini-hra:   XP = skóre / 2,  Emeraldy = skóre / 20
 --   boss fight: XP = skóre,      Emeraldy = skóre / 10
 --               prvé víťazstvo (>= 80 %) pridá +100 XP a +20 Emeraldov
---               a odomkne nasledujúci level predmetu.
+--               a odomkne iba level s order_index + 1 v rovnakom predmete.
 --   Emeraldy z hier obmedzuje denný limit app_settings.daily_emerald_cap.
+--
+-- Odstránenie pôvodného RPC, ktoré prijímalo neoverené skóre od hráča.
+drop function if exists public.complete_game_session(uuid, text, integer);
+
+-- Volá iba server po overení celého pokusu. Identitu hráča odvodí z overeného JWT,
+-- skóre vypočíta z odpovedí a použije nemenné UUID pokusu vydané serverom.
+-- Pri opakovanom doručení toho istého výsledku sa odmeny nepripíšu znova.
 create or replace function public.complete_game_session(
+  p_session_id uuid,
+  p_student_id uuid,
   p_level_id uuid,
   p_game_type text,
   p_score_percent integer
@@ -600,7 +611,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_uid uuid := (select auth.uid());
+  v_uid uuid := p_student_id;
   v_profile public.profiles;
   v_level public.curriculum_levels;
   v_next public.curriculum_levels;
@@ -615,8 +626,8 @@ declare
   v_session_id uuid;
   v_next_unlocked_id uuid;
 begin
-  if v_uid is null then
-    raise exception 'Najprv sa prihlás.' using errcode = '42501';
+  if p_session_id is null then
+    raise exception 'Chýba identifikátor overeného pokusu.' using errcode = '22023';
   end if;
 
   if p_game_type is null or p_game_type not in ('creeper_defuse', 'crafting_table', 'mining', 'boss_fight') then
@@ -627,6 +638,15 @@ begin
     raise exception 'Skóre musí byť číslo od 0 do 100.' using errcode = '22023';
   end if;
 
+  select * into v_profile from public.profiles where id = v_uid for update;
+  if not found then
+    raise exception 'Profil hráča neexistuje. Požiadaj rodiča, aby ti nastavil účet.'
+      using errcode = '42501';
+  end if;
+  if v_profile.role <> 'student' then
+    raise exception 'Výsledok hry musí patriť hráčovi s rolou student.' using errcode = '42501';
+  end if;
+
   v_profile := app_private.register_daily_activity(v_uid);
   v_old_level := v_profile.level;
 
@@ -635,7 +655,7 @@ begin
     raise exception 'Tento level neexistuje.' using errcode = 'P0002';
   end if;
 
-  if v_level.status = 'locked' and v_profile.role <> 'admin' then
+  if v_level.status = 'locked' then
     raise exception 'Tento level je ešte zamknutý. Najprv poraz Bossa v predchádzajúcom leveli.'
       using errcode = '42501';
   end if;
@@ -664,9 +684,14 @@ begin
     v_capped := true;
   end if;
 
-  insert into public.game_sessions (student_id, level_id, game_type, score_percent, passed, emeralds_earned, xp_earned)
-  values (v_uid, v_level.id, p_game_type, p_score_percent, v_passed, v_emeralds, v_xp)
+  insert into public.game_sessions (id, student_id, level_id, game_type, score_percent, passed, emeralds_earned, xp_earned)
+  values (p_session_id, v_uid, v_level.id, p_game_type, p_score_percent, v_passed, v_emeralds, v_xp)
+  on conflict (id) do nothing
   returning id into v_session_id;
+
+  if not found then
+    raise exception 'Tento výsledok hry už bol spracovaný.' using errcode = '23505';
+  end if;
 
   update public.profiles
      set xp = xp + v_xp,
@@ -685,9 +710,7 @@ begin
       select * into v_next
         from public.curriculum_levels n
        where n.subject_id = v_level.subject_id
-         and n.order_index > v_level.order_index
-       order by n.order_index
-       limit 1
+         and n.order_index = v_level.order_index::bigint + 1
        for update;
 
       if found and v_next.status = 'locked' then
@@ -879,7 +902,7 @@ $$;
 revoke all on function public.touch_daily_streak() from public, anon;
 revoke all on function public.lose_heart() from public, anon;
 revoke all on function public.restore_hearts() from public, anon;
-revoke all on function public.complete_game_session(uuid, text, integer) from public, anon;
+revoke all on function public.complete_game_session(uuid, uuid, uuid, text, integer) from public, anon, authenticated;
 revoke all on function public.redeem_reward(uuid) from public, anon;
 revoke all on function public.approve_redemption(uuid) from public, anon;
 revoke all on function public.gemini_api_key_status() from public, anon;
@@ -889,7 +912,7 @@ revoke all on function public.get_gemini_api_key() from public, anon, authentica
 grant execute on function public.touch_daily_streak() to authenticated;
 grant execute on function public.lose_heart() to authenticated;
 grant execute on function public.restore_hearts() to authenticated;
-grant execute on function public.complete_game_session(uuid, text, integer) to authenticated;
+grant execute on function public.complete_game_session(uuid, uuid, uuid, text, integer) to service_role;
 grant execute on function public.redeem_reward(uuid) to authenticated;
 grant execute on function public.approve_redemption(uuid) to authenticated;
 grant execute on function public.gemini_api_key_status() to authenticated;

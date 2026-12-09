@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { after, before, describe, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
@@ -78,11 +79,28 @@ async function levelStatuses() {
   return rows.map((row) => row.status);
 }
 
+// Simuluje dôveryhodný serverový zápis, nie vyhodnotenie odpovedí budúcou Edge Function.
+async function completeVerifiedGame(studentId, levelId, gameType, score, sessionId = randomUUID()) {
+  const { rows } = await as(
+    null,
+    'select public.complete_game_session($1, $2, $3, $4, $5) as result',
+    [sessionId, studentId, levelId, gameType, score],
+    'service_role',
+  );
+  return rows[0].result;
+}
+
 before(async () => {
   db = new PGlite();
   await db.exec(supabasePlatformStub);
   await db.exec(schemaSql);
-  // Applying the schema twice must be safe.
+  // Reapplying the schema must also remove the legacy client RPC and stale grants.
+  await db.exec(`
+    create function public.complete_game_session(uuid, text, integer)
+    returns jsonb language sql as $$ select '{}'::jsonb $$;
+    grant execute on function public.complete_game_session(uuid, text, integer) to authenticated;
+    grant execute on function public.complete_game_session(uuid, uuid, uuid, text, integer) to authenticated;
+  `);
   await db.exec(schemaSql);
 
   await superuser(
@@ -121,7 +139,7 @@ describe('prístup bez profilu', () => {
     const { rows } = await as(STRANGER, 'select * from public.subjects');
     assert.equal(rows.length, 0);
     await assert.rejects(
-      as(STRANGER, `select public.complete_game_session($1, 'mining', 100)`, [levelIds[0]]),
+      completeVerifiedGame(STRANGER, levelIds[0], 'mining', 100),
       /Profil hráča neexistuje/,
     );
   });
@@ -160,14 +178,13 @@ describe('level-lock a boss fight', () => {
   test('prvý level sa odomkne sám a zamknutý level sa hrať nedá', async () => {
     assert.deepEqual(await levelStatuses(), ['unlocked', 'locked', 'locked']);
     await assert.rejects(
-      as(STUDENT, `select public.complete_game_session($1, 'boss_fight', 100)`, [levelIds[1]]),
+      completeVerifiedGame(STUDENT, levelIds[1], 'boss_fight', 100),
       /zamknutý/,
     );
   });
 
   test('boss pod 80 % neodomkne ďalší level', async () => {
-    const { rows } = await as(STUDENT, `select public.complete_game_session($1, 'boss_fight', 79) as result`, [levelIds[0]]);
-    const result = rows[0].result;
+    const result = await completeVerifiedGame(STUDENT, levelIds[0], 'boss_fight', 79);
     assert.equal(result.passed, false);
     assert.equal(result.unlocked_level_id, null);
     assert.deepEqual(await levelStatuses(), ['unlocked', 'locked', 'locked']);
@@ -175,7 +192,7 @@ describe('level-lock a boss fight', () => {
 
   test('boss na 80 % dokončí level, odomkne ďalší a dá bonus iba raz', async () => {
     const before = await profileOf(STUDENT);
-    const first = (await as(STUDENT, `select public.complete_game_session($1, 'boss_fight', 80) as result`, [levelIds[0]])).rows[0].result;
+    const first = await completeVerifiedGame(STUDENT, levelIds[0], 'boss_fight', 80);
     assert.equal(first.passed, true);
     assert.equal(first.first_clear, true);
     assert.equal(first.xp_earned, 180);
@@ -183,7 +200,7 @@ describe('level-lock a boss fight', () => {
     assert.equal(first.unlocked_level_id, levelIds[1]);
     assert.deepEqual(await levelStatuses(), ['completed', 'unlocked', 'locked']);
 
-    const replay = (await as(STUDENT, `select public.complete_game_session($1, 'boss_fight', 100) as result`, [levelIds[0]])).rows[0].result;
+    const replay = await completeVerifiedGame(STUDENT, levelIds[0], 'boss_fight', 100);
     assert.equal(replay.first_clear, false);
     assert.equal(replay.xp_earned, 100);
     assert.equal(replay.emeralds_earned, 10);
@@ -202,11 +219,11 @@ describe('level-lock a boss fight', () => {
     assert.equal(await earnedToday(), 45);
 
     await as(ADMIN, 'update public.app_settings set daily_emerald_cap = 48 where id = 1');
-    const capped = (await as(STUDENT, `select public.complete_game_session($1, 'mining', 100) as result`, [levelIds[1]])).rows[0].result;
+    const capped = await completeVerifiedGame(STUDENT, levelIds[1], 'mining', 100);
     assert.equal(capped.emeralds_earned, 3);
     assert.equal(capped.daily_cap_reached, true);
 
-    const empty = (await as(STUDENT, `select public.complete_game_session($1, 'mining', 100) as result`, [levelIds[1]])).rows[0].result;
+    const empty = await completeVerifiedGame(STUDENT, levelIds[1], 'mining', 100);
     assert.equal(empty.emeralds_earned, 0);
     assert.equal(empty.xp_earned, 50);
     assert.equal(await earnedToday(), 48);
@@ -306,5 +323,98 @@ describe('súkromný Storage bucket', () => {
 
     const strangerView = (await as(STRANGER, 'select name from storage.objects')).rows;
     assert.equal(strangerView.length, 0);
+  });
+});
+
+describe('dôveryhodnosť výsledkov a poradie levelov', () => {
+  test('neoverené skóre z prehliadača nepripíše odmeny ani neodomkne level', async () => {
+    const before = await profileOf(STUDENT);
+    const statuses = await levelStatuses();
+    const sessions = (await superuser('select * from public.game_sessions order by id')).rows;
+    await assert.rejects(
+      as(STUDENT, `select public.complete_game_session($1, 'boss_fight', 100)`, [levelIds[1]]),
+      { code: '42883' },
+    );
+    for (const [user, role] of [[null, 'anon'], [STUDENT, 'authenticated'], [ADMIN, 'authenticated'], [STRANGER, 'authenticated']]) {
+      for (const gameType of ['boss_fight', 'creeper_defuse', 'crafting_table', 'mining']) {
+        await assert.rejects(
+          as(user, 'select public.complete_game_session($1, $2, $3, $4, $5)',
+            [randomUUID(), STUDENT, levelIds[1], gameType, 100], role),
+          { code: '42501' },
+        );
+      }
+    }
+    assert.deepEqual(await profileOf(STUDENT), before);
+    assert.deepEqual(await levelStatuses(), statuses);
+    assert.deepEqual((await superuser('select * from public.game_sessions order by id')).rows, sessions);
+  });
+
+  test('server odmietne výsledok bez hráča, identifikátora pokusu alebo platného skóre', async () => {
+    const before = await profileOf(STUDENT);
+    for (const student of [null, ADMIN, STRANGER]) {
+      await assert.rejects(
+        completeVerifiedGame(student, levelIds[1], 'boss_fight', 100),
+        { code: '42501' },
+      );
+    }
+    for (const score of [null, -1, 101]) {
+      await assert.rejects(
+        completeVerifiedGame(STUDENT, levelIds[1], 'boss_fight', score),
+        { code: '22023' },
+      );
+    }
+    await assert.rejects(
+      completeVerifiedGame(STUDENT, levelIds[1], 'boss_fight', 100, null),
+      { code: '22023' },
+    );
+    assert.deepEqual(await profileOf(STUDENT), before);
+  });
+
+  test('ani overená mini-hra na 100 % nedokončí level namiesto Bossa', async () => {
+    for (const gameType of ['creeper_defuse', 'crafting_table', 'mining']) {
+      const result = await completeVerifiedGame(STUDENT, levelIds[1], gameType, 100);
+      assert.equal(result.first_clear, false);
+      assert.equal(result.unlocked_level_id, null);
+      assert.equal(result.xp_earned, 50);
+      assert.deepEqual(await levelStatuses(), ['completed', 'unlocked', 'locked']);
+    }
+  });
+
+  test('opakované doručenie overeného výsledku nezopakuje bonus ani odmeny', async () => {
+    const sessionId = randomUUID();
+    const result = await completeVerifiedGame(STUDENT, levelIds[1], 'boss_fight', 80, sessionId);
+    assert.equal(result.session_id, sessionId);
+    assert.equal(result.first_clear, true);
+    assert.equal(result.unlocked_level_id, levelIds[2]);
+    const before = await profileOf(STUDENT);
+    const statuses = await levelStatuses();
+
+    await assert.rejects(
+      completeVerifiedGame(STUDENT, levelIds[1], 'boss_fight', 80, sessionId),
+      /už bol spracovaný/,
+    );
+    assert.deepEqual(await profileOf(STUDENT), before);
+    assert.deepEqual(await levelStatuses(), statuses);
+    const { rows } = await superuser('select student_id from public.game_sessions where id = $1', [sessionId]);
+    assert.deepEqual(rows, [{ student_id: STUDENT }]);
+  });
+
+  test('úspešný boss nepreskočí chýbajúci index nasledujúceho levelu', async () => {
+    const subject = (await as(ADMIN, `insert into public.subjects (name) values ('Dejepis') returning id`)).rows[0].id;
+    const levels = (await as(
+      ADMIN,
+      `insert into public.curriculum_levels (subject_id, order_index, title)
+       values ($1, 1, 'Prvá téma'), ($1, 3, 'Tretia téma') returning id`,
+      [subject],
+    )).rows;
+
+    const result = await completeVerifiedGame(STUDENT, levels[0].id, 'boss_fight', 100);
+    assert.equal(result.passed, true);
+    assert.equal(result.unlocked_level_id, null);
+    const statuses = (await superuser(
+      'select status from public.curriculum_levels where subject_id = $1 order by order_index',
+      [subject],
+    )).rows.map((row) => row.status);
+    assert.deepEqual(statuses, ['completed', 'locked']);
   });
 });

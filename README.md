@@ -74,12 +74,33 @@ odmietne a nasadenie sa zastaví, ak by sa v builde objavil.
 - Každá tabuľka má zapnuté Row Level Security. Neprihlásený návštevník nevidí nič.
 - Dáta vidí iba prihlásený účet, ktorý má profil v tabuľke `profiles`.
 - Školské dáta (predmety, rozvrh, levely, známky, odmeny) mení iba rodič.
-- XP, Emeraldy, srdiečka a odomykanie levelov sa menia iba cez databázové funkcie, ktoré
-  kontrolujú pravidlá hry (napríklad Boss na aspoň 80 % a denný limit Emeraldov).
+- Hráč si nemôže priamym zápisom meniť XP, Emeraldy, srdiečka ani stav levelov.
+  Výsledky hier zapisuje iba server; skóre odoslané z prehliadača sa neprijíma.
+- Serverom overený Boss na aspoň 80 % odomkne iba level s presným `order_index + 1`
+  v rovnakom predmete. Medzera v poradí sa nepreskočí. Odmeny rešpektujú denný limit
+  Emeraldov a rovnaký pokus nemožno započítať dvakrát.
 - Fotky sú v súkromnom buckete `educraft-private`. Skeny zošitov vidia obaja, fotky z chatu
   autor a rodič, screenshoty z EduPage iba rodič.
 - Kľúč Gemini API bude uložený v Supabase Secrets pre Edge Function (Krok 3). Záložne ho môže
   rodič uložiť cez Admin panel do neverejnej schémy, odkiaľ ho prečíta iba server.
+
+### Serverové výsledky hier
+
+Funkciu `complete_game_session(p_session_id, p_student_id, p_level_id, p_game_type, p_score_percent)`
+môže vykonať iba serverová rola `service_role`, nikdy `anon` ani `authenticated`
+(ani prihlásený rodič). Opätovné spustenie schémy odstráni pôvodnú trojparametrovú
+funkciu prijímajúcu skóre od hráča a zruší prípadné staré oprávnenia.
+
+**Krok 1 pripravuje iba databázové rozhranie.** Serverové vyhodnotenie odpovedí
+a herné rozhranie vzniknú v Kroku 6. Dovtedy frontend nemôže zapisovať výsledky,
+získavať herné odmeny ani odomykať levely.
+
+Budúca Edge Function musí overiť prihlásenie a odvodiť hráča z overeného používateľského
+tokenu. Musí vyhodnotiť odpovede voči serverom uloženým otázkam, skontrolovať priebeh
+pokusu vrátane srdiečok a vypočítať skóre na serveri. Až potom smie zavolať túto funkciu
+s nemenným UUID pokusu vydaným serverom. Nesmie iba preposlať skóre, identitu hráča
+alebo príznak „overené“ z prehliadača. Opakované doručenie rovnakého UUID sa odmietne
+bez ďalšej zmeny odmien či levelov. Serverový kľúč nepatrí do premenných `VITE_*`.
 
 ## Spustenie na vlastnom počítači
 
@@ -106,8 +127,11 @@ npm test
 ```
 
 Testy spustia celú databázovú schému v PostgreSQL priamo v Node.js (PGlite) a overia RLS
-politiky, zámok levelov, Boss Fight, denný limit Emeraldov, obchod, ochranu kľúča Gemini
-a pravidlá Storage. Ďalšie testy overia kontrolu konfigurácie a hľadanie tajných kľúčov.
+politiky, odmietnutie neovereného skóre, hranicu 79/80 %, medzery v poradí levelov,
+opakované doručenie výsledku, denný limit Emeraldov, obchod, ochranu kľúča Gemini
+a pravidlá Storage. Serverové zápisy testy simulujú pod rolou `service_role`; nejde
+o testy budúceho AI vyhodnotenia. Ďalšie testy overia kontrolu konfigurácie
+a hľadanie tajných kľúčov.
 
 Produkčný build a kontrola, či v ňom nie je tajný kľúč:
 
